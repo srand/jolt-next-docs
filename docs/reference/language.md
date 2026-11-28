@@ -1,0 +1,132 @@
+# Language reference
+
+A compact reference. The [language tutorial](../language/files-and-syntax.md)
+explains each part with examples.
+
+## Lexical elements
+
+| Element | Form |
+| --- | --- |
+| Comment | `#` to the end of the line. |
+| Identifier | Letters, digits and `_`, not starting with a digit; a `-` between two such characters is part of the identifier (`linux-amd64-gcc`). |
+| Dotted name | Identifiers joined by `.`: `jolt.lib`, `cxx.sources`, `rule.cxx.library`. |
+| String | `"..."` on one line, with `${expression}` interpolation. |
+| Int | Decimal digits: `0`, `42`. |
+| Bool | `true`, `false`. |
+| Size | An int, a space and `B`, `KiB`, `MiB`, `GiB` or `TiB`: `512 MiB`. |
+| Duration | An int, a space and `s`, `min` or `h`: `90 s`. |
+| List | `[a, b]`, optionally one element per line with trailing commas. |
+| Map | `{ key = value }`, keys as names or strings. |
+
+> TODO(docs): string escapes aren't specified by a requirement. The parser
+> accepts `\"`, `\\`, `\n`, `\t` and `\$` (src/dsl/parser.cpp), and the
+> DOWNLOAD-001 scenarios use `\"`.
+
+## Statements by file
+
+| File | Top-level blocks |
+| --- | --- |
+| `jolt.workspace` | `workspace { ... }` (exactly one), `config <name> { ... }` |
+| `jolt.build` | `task`, `component`, `preset` |
+| `*.rules` | `rule`, `host`, `syslib` |
+| `*.classes` | `class` |
+
+## Statement forms
+
+| Form | Where | Meaning |
+| --- | --- | --- |
+| `task <name> { ... }` | `jolt.build`, class, component | Defines a task. In a class the name may use `${name}`; in a component it names a generated task to adjust. |
+| `task <name> : <base> { ... }` | `jolt.build` | Defines a task that inherits from `<base>`. |
+| `preset <name> { ... }` | `jolt.build` | Defines a preset. |
+| `component <name> { ... }` | `jolt.build` | Defines a component. |
+| `rule <name> { ... }` | `*.rules` | Defines a rule, used as `rule.<name>`. |
+| `class <name> { ... }` | `*.classes` | Defines a class, used as `class.<name>`. |
+| `host <name>`, `host <name> { dirs = [...] }` | `*.rules` | Defines a host program, used as `host.<name>`. |
+| `syslib <name> { libs = [...] }` | `*.rules` | Defines a system library, required as `syslib.<name>`. |
+| `<name> = <expr>`, `<name> += <list>` | most blocks | Sets or appends to a value. |
+| `param <name>: <type> [in [...]] [= <default>] [per_file]` | task, rule, class | Declares a parameter. `per_file` only in rules. |
+| `use rule.<name> [{ ... }]` | task, switch case | Applies a rule, optionally with values for it only. |
+| `use preset.<name>` | task, preset, component, class task block | Applies a preset. |
+| `use class.<name> [{ ... }]` | component, class | Applies a class. |
+| `use host.<name>` | rule | Makes a host program available to the rule's jobs. |
+| `requires = [...]`, `requires += [...]` | task (not a preset) | Declares dependencies. Entries: `t`, `t { p = v }`, `t [config = c]`, `t [config = exec]`, `private t`, `syslib.<name>`. |
+| `env = [...]` | task | Environment variables passed into the task's jobs. |
+| `export <artifact> { ... }` | task, rule | Defines or adds to a named artifact. In a rule, fields may be typed: `files: list<path> = ...`. |
+| `file "<pattern>" { ... }` | task, component | Per-file values. |
+| `switch <expr> { case <v>[, <v>...] { ... } ... [default { ... }] }` | anywhere statements are allowed | Chooses statements. |
+| `for each <x> in <list> { ... }` | rule | Repeats its body for each element. |
+| `job [<kind>] { ... }` | rule | Declares a job: plain (`inputs`, `outputs`, `run`) or a primitive kind such as `cxx.compile`. |
+| `resources [<kind>] { ... }` | job, task | `cpus`, `memory`, `timeout`. In a task, optionally for one job kind. |
+| `tool <name> = task <task> [[config = ...]]` | rule | Makes a task's program available as `${<name>}`. |
+| `provides <param> += <list>` | rule | Adds to a param of the rules that follow in the task. |
+| `exec { os = ..., arch = ... }` | config | The execution platform. |
+
+## Names a task body can read
+
+| Name | Is |
+| --- | --- |
+| a parameter of the task | its bound value |
+| `config.<attribute>` | a configuration attribute (recorded as a read) |
+| `<task>.<artifact>.<field>` | a field of a direct dependency's named artifact |
+
+## Names a rule body can read
+
+| Name | Is |
+| --- | --- |
+| a param of the rule | the value the task gave it, or its default |
+| `config.<attribute>` | a configuration attribute |
+| `deps.<artifact>.<field>` | a field collected over the task's dependencies |
+| `exports.<artifact>.<field>` | a field of the task's own named artifact |
+| `outputs(<suffix>)` | outputs of this rule's jobs so far that end with the suffix |
+
+## Placeholders in commands
+
+| Placeholder | Is |
+| --- | --- |
+| `${out}` | The job's output directory. |
+| `${cpus}` | The CPUs the job was given. |
+| `${host.<name>}` | A host program's executable. |
+| `${<tool>}`, `${<tool>.<program>}` | A tool's program, or one of its named programs. |
+| `${root}` | In `export env`: the staged outputs of the exporting task's jobs. |
+
+## Types
+
+`string`, `bool`, `int`, `size`, `duration`, `path`, `list<T>`,
+`map<string, T>`. No null. Path members: `stem`, `ext`, `name`, `dir`.
+See [Types and values](../language/types.md).
+
+## Operators
+
+From tightest: indexing `xs[i]` and `m[k]`, member access `a.b` and calls
+`f(...)` (left to right); `!`; `+`; `in`; `==`, `!=`; `&&`; `||`;
+`cond ? a : b`. Parentheses group.
+
+> TODO(docs): DSL-003 only fixes that indexing binds tightest. The order
+> of the other operators is the parser's (src/dsl/parser.cpp), not a
+> requirement's.
+
+## Built-in functions
+
+| Function | Arguments | Returns |
+| --- | --- | --- |
+| `glob` | one or more patterns | sorted `list<path>` of matching files (`*`, `?`, `**`) |
+| `join` | `list<string>`, separator | `string` |
+| `replace` | string, from, to | `string` with every `from` replaced |
+| `split` | string, separator | `list<string>` |
+| `starts_with` | string, prefix | `bool` |
+| `ends_with` | string, suffix | `bool` |
+| `filter_ext` | list of strings or paths, extension | the elements whose name ends with it |
+| `unique` | list | the list without repeats, first kept |
+| `sorted` | list of strings, paths or ints | the sorted list |
+| `outputs` | suffix (rules only) | outputs of the rule's jobs so far |
+
+Comprehensions: `[for x in xs if cond: expr]` and
+`{for x in xs if cond: key = value}`.
+
+## Fixed value lists
+
+| Subject | Values |
+| --- | --- |
+| `config.os` | `linux`, `macos`, `windows`, `none` |
+| `config.arch` | `amd64`, `arm64`, `armv6m`, `armv7m`, `armv7em`, `armv8m.main`, `riscv32`, `riscv64`, `xtensa` |
+| `config.toolchain` | `gcc`, `clang`, `msvc` |

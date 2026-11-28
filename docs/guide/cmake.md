@@ -1,0 +1,208 @@
+# CMake projects
+
+Third-party code often comes with a CMake build. Jolt builds it with the
+builtin rule `rule.cmake`, and C/C++ tasks then use what it installs like
+any library. Its param `cmake.opaque` chooses how the project is built:
+
+- **`cmake.opaque = false`**, the default, configures the project with
+  Ninja, reads the Ninja graph, and runs **one job per edge** of it, each
+  cached and scheduled on its own. A change rebuilds only what it affects,
+  and a remote build spreads the project over the cluster.
+- **`cmake.opaque = true`** configures, builds and installs the project
+  in **one opaque job**: Jolt can't see or cache its parts. Use it for a project whose build doesn't import, such as
+  one with custom commands that run programs Jolt can't provide, or that
+  needs the `Unix Makefiles` generator.
+
+Both modes build with the configuration's toolchain (not msvc, which is an
+error), run in the sandbox, and export the same artifacts. All params
+start with `cmake.`; see the
+[reference](../reference/builtin-rules.md#rulecmake).
+
+## Building a project
+
+```jolt
+task zlib {
+  use rule.cmake
+  cmake.srcdir  = "src"
+  cmake.options = ["ZLIB_BUILD_EXAMPLES=OFF"]
+  cmake.libs    = ["z"]
+}
+
+task app {
+  use rule.cxx.executable
+  requires    = [zlib]
+  cxx.sources = ["main.c"]
+}
+```
+
+`zlib` builds and installs the project in `src/`. `app` compiles with
+`-I` for the installed `include/` and links the installed `libz.a`, as it
+would a `rule.cxx.library` task.
+
+- **`cmake.srcdir`** is the directory with the top-level `CMakeLists.txt`,
+  in the workspace (default: the recipe's directory) or in a direct
+  dependency's artifact, such as a download:
+  `cmake.srcdir = protobuf_src.download.dir`. Every file below a workspace
+  `srcdir` is an input, so a change to one of them can rebuild the
+  project, and a change outside it doesn't.
+- **`cmake.libs`** names the libraries the project installs, as `-l` takes
+  them. They become the `archive` artifact
+  (`install/lib/lib<name>.a`), or with `cmake.shared = true` the `shared`
+  artifact. A library listed here that the install doesn't produce fails
+  the build, naming the missing file.
+- **`cmake.programs`** names programs the project installs in `bin`. They
+  become a `bin` artifact, so the task can be a
+  [tool](../rules/tools-and-hosts.md#tools): `${protoc}` runs
+  `install/bin/protoc`.
+- **`cmake.options`** are cache entries, `NAME=VALUE` or
+  `NAME:TYPE=VALUE`, passed after the rule's own entries so they can
+  override them.
+- **`cmake.hosts`** names host programs that the project's custom commands
+  may run (see [Custom commands](#custom-commands)).
+- `cmake.build_type` (default `Release`), `cmake.targets` (default: the
+  project's default target) and `cmake.shared` (`BUILD_SHARED_LIBS`)
+  complete the settings.
+
+Configure passes these cache entries, in order: `CMAKE_BUILD_TYPE`;
+`CMAKE_INSTALL_PREFIX=/install`; `CMAKE_INSTALL_LIBDIR=lib`;
+`BUILD_SHARED_LIBS`; the toolchain's C and C++ compilers and archiver;
+`CMAKE_SYSROOT` if the toolchain has a sysroot; `CMAKE_PREFIX_PATH`; the
+generator's program; deterministic archive commands;
+`CMAKE_PLATFORM_NO_VERSIONED_SONAME=ON`; and then your `cmake.options`.
+
+## One job per edge (the default)
+
+A build of `zlib` above runs:
+
+- a **`cmake.configure`** job, which writes `build.ninja`, at fixed paths
+  that are the same on every machine;
+- a **`cmake.import`** job, which reads `build.ninja` and creates one
+  `cmake.edge` job per edge that the targets (or `all`) and the install
+  need. It runs no command;
+- one **`cmake.edge`** job per edge, such as `adler32.c.o` and `libz.a`,
+  each running the edge's command with `/bin/sh -c`;
+- a **`cmake.install`** job, which installs what the edges built into
+  `install/`.
+
+What reruns after a change:
+
+- A changed source reruns only the edges that compile it and link or
+  archive its object, and the install.
+- A changed header reruns only the compiles that read it: edges with a
+  depfile are fingerprinted by the headers they actually read, like
+  `cxx.compile` jobs.
+- Configuring again, for example after a new `cmake.options` entry that no
+  command uses, reruns the configure job but no edge: unchanged edges keep
+  their fingerprints and hit the cache.
+
+The project is always generated for Ninja: setting `cmake.generator` to
+anything but `Ninja` is an error that names the task, the param and where
+it is set, and asks for `cmake.opaque = true`.
+
+### Limits
+
+The import job fails, naming the edge and the problem, for an edge that
+names an absolute path outside the source and build directories, the
+toolchain and its host programs (such as `/opt/tools/data.txt`); an edge
+with an output outside the build directory; an edge with `dyndep`, which
+isn't supported yet (C++20 modules use it); and a `build.ninja` it can't
+parse. Phony edges aren't jobs, and CMake's rerun edge isn't imported.
+
+## One job: cmake.opaque = true
+
+```jolt
+task zlib {
+  use rule.cmake
+  cmake.opaque  = true
+  cmake.srcdir  = "src"
+  cmake.options = ["ZLIB_BUILD_EXAMPLES=OFF"]
+  cmake.libs    = ["z"]
+}
+```
+
+`zlib` now has one `cmake` job, whose command has three steps:
+
+1. **Configure**: `cmake` with a fresh build directory in the job's temp
+   directory, the generator, and the cache entries above, with compiler
+   flags that hold the prefix maps that make builds identical on every
+   machine.
+2. **Build**: `cmake --build` with as many parallel jobs as CPUs the job
+   was given. The job asks for 4; give it more with
+   `resources cmake { cpus = 8 }`, which doesn't change its fingerprint.
+3. **Install**: `cmake --install` into `install/` in the job's output
+   directory. `install/` is the job's artifact; the build directory isn't.
+
+There are no incremental builds: every run starts from an empty build
+directory, and a change to any file below `srcdir` rebuilds the whole
+project. A failing step fails the job, naming the step, with CMake's
+output shown.
+
+`cmake.generator` chooses `Ninja` (the default) or `Unix Makefiles`; the
+job needs `ninja` or `make` on the machine accordingly.
+
+## Dependencies between CMake projects
+
+When a `rule.cmake` task requires another, `CMAKE_PREFIX_PATH` lists the
+installed trees of its dependencies, so `find_package` finds them:
+
+```jolt
+task png {
+  use rule.cmake
+  requires     = [zlib]
+  cmake.srcdir = "src"
+  cmake.libs   = ["png"]
+}
+```
+
+If the project calls `find_package(ZLIB CONFIG REQUIRED)`, it finds the
+package `zlib` installed. Configure waits for its dependencies' `cmake`
+artifacts, and nothing else of theirs.
+
+## Custom commands
+
+Commands run in the sandbox with the toolchain, `cmake`, the generator's
+program (`ninja`, or `make`) and `/bin/sh`. A custom command that runs
+another program needs it listed in `cmake.hosts`, by the name of a host
+program defined in the workspace, in either mode:
+
+```jolt
+task mini {
+  use rule.cmake
+  cmake.srcdir = "src"
+  cmake.libs   = ["mini"]
+  cmake.hosts  = ["python3"]
+}
+```
+
+Without it, the job that runs the command fails with the sandbox's error.
+
+## What CMake projects may do
+
+Every job runs in the sandbox like any job:
+
+- `cmake`, `ninja` and `make` are builtin
+  [host programs](../rules/tools-and-hosts.md#host-programs) and must be
+  on the machine's `PATH` when a job needs them. Jobs may also run
+  `/bin/sh`. Their executables are part of the fingerprint.
+- A project that downloads during configure or build (`FetchContent`,
+  `ExternalProject`) fails, naming the host it tried to reach. Download
+  the sources with [rule.http.get](downloads.md) and build them from
+  there.
+- A project that writes into its source directory fails, naming the path.
+- A project may find libraries in the toolchain's default library
+  directories; only the [system libraries](system-libraries.md) the task
+  requires count in its fingerprint.
+- Cross-compiling settings such as `CMAKE_SYSTEM_NAME` aren't derived from
+  the configuration; pass them in `cmake.options`.
+
+## Which mode to use
+
+| | `cmake.opaque = false` (default) | `cmake.opaque = true` |
+| --- | --- | --- |
+| Jobs | Configure, import, one per edge, install | One |
+| A one-file change | Recompiles that file, relinks, reinstalls | Rebuilds the whole project |
+| Generators | Ninja | Ninja or Unix Makefiles |
+| Resources | One command per edge job | `resources cmake { cpus = ... }`, 4 CPUs by default |
+| Good for | Most projects, and large projects you work on | Projects whose Ninja graph doesn't import |
+
+Next: [Downloads](downloads.md).

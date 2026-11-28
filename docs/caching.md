@@ -1,0 +1,165 @@
+# Caching and fingerprints
+
+Jolt never runs a job whose result it already has. This page explains what
+decides that, so you can predict what a change rebuilds, and how to find
+out why something did.
+
+## Fingerprints
+
+Every job that produces an artifact has a **fingerprint**: a BLAKE3 hash
+of everything that can influence its result. Its artifact is stored and
+looked up under that fingerprint. A job's influences are:
+
+- the fingerprint format version (changes only when a Jolt release changes
+  how fingerprints are computed) and the job's kind;
+- its task, parameters, and the configuration attributes the task read,
+  plus the target OS and architecture;
+- the toolchain's identity (see
+  [Configurations and toolchains](guide/configurations.md#toolchains-installed-on-the-machine));
+- each workspace input, by path and content hash, and whether it is
+  executable;
+- each input produced by another job, by that job's fingerprint;
+- its command, with placeholders such as `${out}` left symbolic, and its
+  outputs;
+- the environment variables its task passes in, with their values;
+- host programs and system libraries, by the hash of their files;
+- its tools, by the fingerprints of the jobs that built them;
+- the salt of the build, if any (see below).
+
+Not influences: timestamps, file owners and permissions other than the
+executable bit, your checkout path, your user name, the machine's name,
+and a job's [resources](rules/resources.md). Two machines with the same
+inputs and toolchain compute the same fingerprints, on any OS.
+
+## How a build uses the cache
+
+For every job a build needs, Jolt looks up its fingerprint, first in your
+**local cache** and then, when one is configured, in the **shared cache**.
+
+- A hit on an artifact you asked for is fetched into `.jolt/out`. A hit on
+  any other artifact costs nothing; it isn't even downloaded unless a job
+  that runs needs it.
+- A miss runs the job. When it succeeds, its artifact is stored in the
+  local cache.
+
+A build where everything hits runs no command at all, and prints nothing
+at the default level.
+
+The local cache is per user and machine (`~/.cache/jolt` on Linux, or
+`$XDG_CACHE_HOME/jolt`) and is shared by all your workspaces and
+checkouts: a branch you built in one checkout is a hit in another. It
+evicts the least recently used artifacts when it grows past its limit (by
+default 10% of its file system, at most 100 GiB), and checks each file's
+hash whenever it is read, dropping corrupt artifacts.
+
+> The shared cache, which lets a team and CI share artifacts, is being
+> built. Until then, only the local cache is used.
+
+## What rebuilds, and why
+
+Because a job's inputs include the fingerprints of the jobs it reads from,
+a change ripples exactly as far as it matters:
+
+- Change a `.cpp` file: its compile reruns, then the archive or link that
+  uses the object. Other compiles hit.
+- Change a define in a [file block](language/file-blocks.md): only the
+  compiles of the matching files rerun.
+- Change a configuration attribute: only tasks that
+  [read it](language/switch.md#reads-decide-what-rebuilds) rebuild.
+- Change a [preset](language/presets.md) value: only the jobs whose rules
+  read it.
+- Upgrade the compiler: every compile and link rebuilds; a download
+  doesn't.
+- Change a job's `resources`: nothing rebuilds.
+
+### Headers
+
+A compile is fingerprinted by the headers it **actually read**, not by
+every header it could have read. A compile's **candidate headers** are the
+headers the task lists in `cxx.headers` and those in the `headers`
+artifacts of its dependencies. Jolt computes a **base fingerprint** with
+the candidates' paths only, and after the compile has run, records which
+candidates the compiler reported reading, with their content hashes, as an
+**include record** under the base fingerprint. The next build finds the
+record whose headers still have the same contents, and from it the
+compile's fingerprint.
+
+So:
+
+- Changing a header that a compile didn't include doesn't rerun it.
+- Changing one it did include reruns it.
+- Adding, removing or renaming a candidate header changes the base
+  fingerprint, so every compile of the task is looked up afresh. This
+  also catches a new header that shadows another one.
+
+Headers in the toolchain's default include directories and sysroot are
+covered by the toolchain's identity instead. This is also why every header
+your code includes from the workspace must be listed in `cxx.headers` (or
+exported by a dependency): an unlisted header can't be read in the
+sandbox.
+
+## Forcing and salting
+
+- `jolt build --force app` (`-f`) runs every job of the requested task
+  instances again, whatever the cache holds. Their dependencies aren't
+  forced, and the forced results are kept locally but never shared.
+- `jolt build --salt <text>` (`-s`) mixes the text into every fingerprint
+  of the build, dependencies and tools included. Builds with the same salt
+  share artifacts; builds with different salts, or none, never do. Use it
+  to quarantine a build, for example to rule out a bad cache entry or to
+  check that a build is reproducible from scratch.
+
+These are the only ways to bypass cache hits.
+
+## Debugging a rebuild
+
+`jolt inspect -vv <request>` shows, for each job of a task instance, its
+fingerprint, whether the local cache holds it, and every influence as it
+is fingerprinted. Save the output before and after a change and compare
+them to see which influence changed:
+
+```console
+$ jolt inspect -vv greet > before.txt
+$ # ... change something ...
+$ jolt inspect -vv greet > after.txt
+$ diff before.txt after.txt
+```
+
+An excerpt:
+
+```text
+Jobs
+  greet@linux-amd64-gcc cxx.compile src/greet.cpp.o
+      fingerprint  df196171...29501a7 (in the local cache)
+      inputs       greet/src/greet.cpp, greet/include/greet/greet.h
+      outputs      src/greet.cpp.o
+      command      ${toolchain.cxx} -x c++ -std=c++20 -Og -g -Wall -Wextra -Igreet/include ...
+      influences
+        format version  1
+        kind            cxx.compile
+        task            greet
+        target          linux/amd64
+        toolchain       eda7476d...85f3e7b8
+        input           greet/src/greet.cpp 12305931...6d61c1cd
+        candidate       greet/include/greet/greet.h
+        argument        ...
+        output          src/greet.cpp.o
+        base            3b51848c...1d6e28d3
+        read            greet/include/greet/greet.h d5b30190...efe3a0e8c6
+```
+
+`jolt inspect` never runs a job and never changes the cache. With
+`--salt <text>` it shows the fingerprints that a salted build would
+compute, and `--json` prints the same information as one JSON document.
+`jolt build -vv` prints, for each lookup, the fingerprint and whether it
+hit, and the include record that matched for compiles; the build's
+`.jolt/log/<id>/jolt.log` always holds that level of detail.
+
+## Removing results
+
+`jolt clean <request>` removes the artifacts and include records of the
+requested task instances from the local cache, and their directories in
+`.jolt/out`; their dependencies stay. `jolt clean` alone removes `.jolt/out`,
+`.jolt/log` and the whole local cache, which all your workspaces share, so
+it asks first (`--yes` skips the question). Artifacts that a running build
+holds are never removed.

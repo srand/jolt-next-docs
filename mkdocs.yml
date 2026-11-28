@@ -1,0 +1,49 @@
+site_name: Jolt
+site_description: User documentation for Jolt, a build tool with recipes in a domain-specific language
+docs_dir: docs
+# The Material theme is suggested; the pages are plain Markdown and also
+# build with the default theme, or with Sphinx and MyST.
+theme:
+  name: material
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+nav:
+  - Introduction: index.md
+  - Getting started: getting-started.md
+  - Language tutorial:
+      - Files and syntax: language/files-and-syntax.md
+      - Types and values: language/types.md
+      - Expressions and functions: language/expressions.md
+      - Tasks, parameters and dependencies: language/tasks.md
+      - How values reach rules: language/data-flow.md
+      - Named artifacts and dependencies: language/artifacts.md
+      - Switch and configuration reads: language/switch.md
+      - Per-file values: language/file-blocks.md
+      - Presets: language/presets.md
+      - Task inheritance: language/inheritance.md
+      - Classes and components: language/classes.md
+      - No hidden inputs: language/hermetic.md
+  - Writing rules:
+      - Rules and jobs: rules/writing-rules.md
+      - Tools and host programs: rules/tools-and-hosts.md
+      - Resources: rules/resources.md
+      - Primitives: rules/primitives.md
+      - The sandbox: rules/sandbox.md
+  - Builtin rules guide:
+      - C and C++: guide/cxx.md
+      - System libraries: guide/system-libraries.md
+      - Configurations and toolchains: guide/configurations.md
+      - CMake projects: guide/cmake.md
+      - Downloads: guide/downloads.md
+      - Common recipes: guide/recipes.md
+  - Caching and fingerprints: caching.md
+  - Editor support: editor.md
+  - Reference:
+      - Builtin rules: reference/builtin-rules.md
+      - jolt.workspace: reference/workspace.md
+      - Language: reference/language.md
+      - Command line: reference/cli.md
+      - Errors: reference/errors.md
