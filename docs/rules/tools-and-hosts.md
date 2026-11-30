@@ -25,9 +25,9 @@ rule proto.cxx {
       run     = ["${protoc}", "--cpp_out=${out}/gen", "-I", p.dir, p]
     }
   }
-  provides cxx.sources += outputs(".pb.cc")
-  provides cxx.headers += outputs(".pb.h")
-  provides cxx.incpaths += outputs("gen/")
+  provides sources += outputs(".pb.cc")
+  provides headers += outputs(".pb.h")
+  provides incpaths += outputs("gen/")
 }
 ```
 
@@ -116,9 +116,26 @@ rule codegen {
   host program whose executable lies in a store path of the shell's closure
   is identified by that store path's name and its path in it instead (see
   [Building in a Nix shell](../remote-builds.md#building-in-a-nix-shell)).
-- `use host.<name>` belongs in rules only; in a task or component it is an
-  error. Using a host program that isn't defined is an error naming it.
-  Two definitions of one host program are an error naming both.
+- `use host.<name>` belongs in rules, and in a task's use blocks (below);
+  anywhere else in a task, or in a component, a class or a preset, it is an
+  error naming its location. Using a host program that isn't defined is an
+  error naming it and the use line. Two definitions of one host program
+  are an error naming both.
+
+A task grants a host program to the jobs of one rule it uses, builtin
+rules included, with `use host.<name>` in that rule's use block, as it
+grants [capabilities](writing-rules.md#capabilities). The task's other
+rules don't get it:
+
+```jolt
+task unittests {
+  requires = [lib.tests]
+  use rule.googletest.run { use host.sh }
+}
+```
+
+The jobs of the rule may run the program: it is on their `PATH`, its
+`dirs` are readable, and its identity is part of their fingerprints.
 
 Jolt ships builtin host programs that `rule.cmake` uses: `cmake` (with
 `dirs = ["../share/cmake-*"]`), `ninja` and `make`. A workspace may not

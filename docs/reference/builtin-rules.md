@@ -1,9 +1,11 @@
 # Builtin rules
 
-Every param of a builtin rule is prefixed with its family: `cxx.`,
-`cmake.`, `meson.`, `http.`, `googletest.` or `oci.`. A task sets params by their full names; inside a
-`use rule.<name> { ... }` block the prefix may be left out
-(`sources` for `cxx.sources`). See
+A builtin rule declares its params by short names, such as `sources`. Its
+family is the first part of its name: `cxx`, `cmake`, `meson`, `http`,
+`googletest` or `oci`. A task sets a param in task scope by its task-scope
+address `<family>.<name>` (`cxx.sources`), which every rule of the family
+the task uses receives, and in a `use rule.<name> { ... }` block by its
+short name (`sources`), for that rule only. The tables list both. See
 [How values reach rules](../language/data-flow.md).
 
 "Required" means the param has no default and must be set. Paths are
@@ -15,26 +17,26 @@ Compiles each source with one `cxx.compile` job and builds a static
 library with one `cxx.archive` job, or a shared library with one
 `cxx.link` job. Guide: [C and C++](../guide/cxx.md).
 
-| Param | Type | Default | per_file | Meaning |
-| --- | --- | --- | --- | --- |
-| `cxx.sources` | `list<path>` | required | | The sources to compile. |
-| `cxx.headers` | `list<path>` | `[]` | | The task's headers: the `files` of its `headers` artifact, and candidate headers of its compiles. |
-| `cxx.incpaths` | `list<path>` | `[]` | yes | Include directories for this task's compiles. |
-| `cxx.defines` | `list<string>` | `[]` | yes | Definitions for this task's compiles, `NAME` or `NAME=VALUE`. |
-| `cxx.cflags` | `list<string>` | `[]` | yes | Raw flags for C sources, passed last. |
-| `cxx.flags` | `list<string>` | `[]` | yes | Raw flags for C++ sources, passed last. |
-| `cxx.language` | `string` in `c`, `c++`, `asm` | from the extension | yes | The source's language. |
-| `cxx.c_std` | `string` in `c11`, `c17`, `c23` | `c17` | | The C standard. |
-| `cxx.std` | `string` in `c++17`, `c++20`, `c++23`, `c++26` | `c++20` | | The C++ standard. |
-| `cxx.optimize` | `string` in `none`, `debug`, `speed`, `size` | `debug` | | Optimization level. |
-| `cxx.debug_info` | `bool` | `true` | | Keep debug information. |
-| `cxx.warnings` | `string` in `default`, `all`, `error` | `default` | | Warning level. |
-| `cxx.shared` | `bool` | `false` | | Build a shared library instead of a static one. |
-| `cxx.visibility` | `string` in `default`, `hidden` | `default` | | Which symbols a shared library exports. |
-| `cxx.ldflags` | `list<string>` | `[]` | | Raw flags for the link of a shared library, passed last. |
-| `cxx.libs` | `list<string>` | `[]` | | Libraries to link, by `-l` name. Passed on to dependents in the `archive` or `shared` artifact. |
-| `cxx.name` | `string` | the task's name | | Names the files: `lib<name>.a`, `lib<name>.so`, ... |
-| `cxx.modules` | `bool` | `false` | | C++20 named modules: each C++ source (also `.cppm`) gets a `cxx.scan` job, and its compile is ordered by what the scan finds it imports. Needs `cxx.std` = `c++20` or later and gcc or clang. |
+| Param | Task-scope address | Type | Default | per_file | Meaning |
+| --- | --- | --- | --- | --- | --- |
+| `sources` | `cxx.sources` | `list<path>` | required | | The sources to compile. |
+| `headers` | `cxx.headers` | `list<path>` | `[]` | | The task's headers: the `files` of its `headers` artifact, and candidate headers of its compiles. |
+| `incpaths` | `cxx.incpaths` | `list<path>` | `[]` | yes | Include directories for this task's compiles. |
+| `defines` | `cxx.defines` | `list<string>` | `[]` | yes | Definitions for this task's compiles, `NAME` or `NAME=VALUE`. |
+| `cflags` | `cxx.cflags` | `list<string>` | `[]` | yes | Raw flags for C sources, passed last. |
+| `flags` | `cxx.flags` | `list<string>` | `[]` | yes | Raw flags for C++ sources, passed last. |
+| `language` | `cxx.language` | `string` in `c`, `c++`, `asm` | from the extension | yes | The source's language. |
+| `c_std` | `cxx.c_std` | `string` in `c11`, `c17`, `c23` | `c17` | | The C standard. |
+| `std` | `cxx.std` | `string` in `c++17`, `c++20`, `c++23`, `c++26` | `c++20` | | The C++ standard. |
+| `optimize` | `cxx.optimize` | `string` in `none`, `debug`, `speed`, `size` | `debug` | | Optimization level. |
+| `debug_info` | `cxx.debug_info` | `bool` | `true` | | Keep debug information. |
+| `warnings` | `cxx.warnings` | `string` in `default`, `all`, `error` | `default` | | Warning level. |
+| `shared` | `cxx.shared` | `bool` | `false` | | Build a shared library instead of a static one. |
+| `visibility` | `cxx.visibility` | `string` in `default`, `hidden` | `default` | | Which symbols a shared library exports. |
+| `ldflags` | `cxx.ldflags` | `list<string>` | `[]` | | Raw flags for the link of a shared library, passed last. |
+| `libs` | `cxx.libs` | `list<string>` | `[]` | | Libraries to link, by `-l` name. Passed on to dependents in the `archive` or `shared` artifact. |
+| `name` | `cxx.name` | `string` | the task's name | | Names the files: `lib<name>.a`, `lib<name>.so`, ... |
+| `modules` | `cxx.modules` | `bool` | `false` | | C++20 named modules: each C++ source (also `.cppm`) gets a `cxx.scan` job, and its compile is ordered by what the scan finds it imports. Needs `cxx.std` = `c++20` or later and gcc or clang. |
 
 | Artifact | Fields | Transitive | Produced by |
 | --- | --- | --- | --- |
@@ -67,22 +69,24 @@ Builds and installs a CMake project. Guide:
 - `true`: one opaque `cmake` job that configures, builds and installs,
   whose parts Jolt can't see or cache.
 
-| Param | Type | Default | Meaning |
-| --- | --- | --- | --- |
-| `cmake.opaque` | `bool` | `false` | One job per Ninja edge (`false`), or one opaque `cmake` job (`true`). |
-| `cmake.srcdir` | `path` | `"."` (the recipe's directory) | The directory with the top-level `CMakeLists.txt`: in the workspace, or in a direct dependency's artifact (`protobuf_src.download.dir`). |
-| `cmake.options` | `list<string>` | `[]` | Cache entries, `NAME=VALUE` or `NAME:TYPE=VALUE`, passed last. |
-| `cmake.build_type` | `string` in `Debug`, `Release`, `RelWithDebInfo`, `MinSizeRel` | `Release` | `CMAKE_BUILD_TYPE`. |
-| `cmake.generator` | `string` in `Ninja`, `Unix Makefiles` | `Ninja` | The CMake generator. Only with `cmake.opaque = true`: with `false`, anything but `Ninja` is an error. |
-| `cmake.targets` | `list<string>` | `[]` (the default target) | The targets to build. |
-| `cmake.shared` | `bool` | `false` | `BUILD_SHARED_LIBS`, and whether `cmake.libs` are shared libraries. |
-| `cmake.libs` | `list<string>` | `[]` | The libraries the project installs, by `-l` name. |
-| `cmake.programs` | `list<string>` | `[]` | The programs the project installs in `bin`. |
-| `cmake.hosts` | `list<string>` | `[]` | Host programs, by name, that the project's custom commands may run. |
+| Param | Task-scope address | Type | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `opaque` | `cmake.opaque` | `bool` | `false` | One job per Ninja edge (`false`), or one opaque `cmake` job (`true`). |
+| `srcdir` | `cmake.srcdir` | `path` | `"."` (the recipe's directory) | The directory with the top-level `CMakeLists.txt`: in the workspace, or in a direct dependency's artifact (`protobuf_src.download.dir`). |
+| `options` | `cmake.options` | `list<string>` | `[]` | Cache entries, `NAME=VALUE` or `NAME:TYPE=VALUE`, passed last. |
+| `build_type` | `cmake.build_type` | `string` in `Debug`, `Release`, `RelWithDebInfo`, `MinSizeRel` | `Release` | `CMAKE_BUILD_TYPE`. |
+| `generator` | `cmake.generator` | `string` in `Ninja`, `Unix Makefiles` | `Ninja` | The CMake generator. Only with `cmake.opaque = true`: with `false`, anything but `Ninja` is an error. |
+| `targets` | `cmake.targets` | `list<string>` | `[]` (the default target) | The targets to build. |
+| `shared` | `cmake.shared` | `bool` | `false` | `BUILD_SHARED_LIBS`, and whether `cmake.libs` are shared libraries. |
+| `libs` | `cmake.libs` | `list<string>` | `[]` | The libraries the project installs, by `-l` name. |
+| `programs` | `cmake.programs` | `list<string>` | `[]` | The programs the project installs in `bin`. |
 
 With `cmake.opaque = true`, the `cmake` job asks for 4 CPUs
 (`resources cmake { cpus = ... }` in the task changes that). With
 `cmake.opaque = false`, each `cmake.edge` job runs one command.
+The project's custom commands may run the host programs that the task
+grants with `use host.<name>` in its use block, as
+`use rule.cmake { use host.python3 }`, in either mode.
 
 The artifacts are the same in both modes, produced by the `cmake` job or
 the `cmake.install` job:
@@ -105,20 +109,22 @@ Builds and installs a Meson project. Guide:
   build needs, and a `meson.install` job.
 - `true`: one opaque `meson` job that configures, builds and installs.
 
-| Param | Type | Default | Meaning |
-| --- | --- | --- | --- |
-| `meson.opaque` | `bool` | `false` | One job per Ninja edge (`false`), or one opaque `meson` job (`true`). |
-| `meson.srcdir` | `path` | `"."` (the recipe's directory) | The directory with the top-level `meson.build`: in the workspace, or in a direct dependency's artifact. |
-| `meson.options` | `list<string>` | `[]` | Meson options, `NAME=VALUE`, passed as `-D<entry>`; one that names a setting of the rule replaces it. |
-| `meson.buildtype` | `string` in `plain`, `debug`, `debugoptimized`, `release`, `minsize` | `release` | Meson's `buildtype`. |
-| `meson.targets` | `list<string>` | `[]` (the default targets) | The targets to build. |
-| `meson.shared` | `bool` | `false` | `default_library=shared` or `static`, and whether `meson.libs` are shared libraries. |
-| `meson.libs` | `list<string>` | `[]` | The libraries the project installs, by `-l` name. |
-| `meson.programs` | `list<string>` | `[]` | The programs the project installs in `bin`. |
-| `meson.hosts` | `list<string>` | `[]` | Host programs, by name, that the project's custom targets and generators may run. |
+| Param | Task-scope address | Type | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `opaque` | `meson.opaque` | `bool` | `false` | One job per Ninja edge (`false`), or one opaque `meson` job (`true`). |
+| `srcdir` | `meson.srcdir` | `path` | `"."` (the recipe's directory) | The directory with the top-level `meson.build`: in the workspace, or in a direct dependency's artifact. |
+| `options` | `meson.options` | `list<string>` | `[]` | Meson options, `NAME=VALUE`, passed as `-D<entry>`; one that names a setting of the rule replaces it. |
+| `buildtype` | `meson.buildtype` | `string` in `plain`, `debug`, `debugoptimized`, `release`, `minsize` | `release` | Meson's `buildtype`. |
+| `targets` | `meson.targets` | `list<string>` | `[]` (the default targets) | The targets to build. |
+| `shared` | `meson.shared` | `bool` | `false` | `default_library=shared` or `static`, and whether `meson.libs` are shared libraries. |
+| `libs` | `meson.libs` | `list<string>` | `[]` | The libraries the project installs, by `-l` name. |
+| `programs` | `meson.programs` | `list<string>` | `[]` | The programs the project installs in `bin`. |
 
 With `meson.opaque = true`, the `meson` job asks for 4 CPUs
 (`resources meson { cpus = ... }` in the task changes that).
+The project's custom targets and generators may run the host programs
+that the task grants with `use host.<name>` in its use block, as
+`use rule.meson { use host.python3 }`.
 
 | Artifact | Fields | When |
 | --- | --- | --- |
@@ -133,16 +139,16 @@ With `meson.opaque = true`, the `meson` job asks for 4 CPUs
 Download one file with one `http` job, check its SHA-256 and optionally
 unpack it. Guide: [Downloads](../guide/downloads.md).
 
-| Param | Type | Default | Meaning |
-| --- | --- | --- | --- |
-| `http.url` | `string` | required | An absolute `http://` or `https://` URL. |
-| `http.sha256` | `string` | required | The SHA-256 of the response body, 64 lower-case hex characters. |
-| `http.headers` | `map<string, string>` | `{}` | Request headers. No credential headers. |
-| `http.body` | `string` | `""` | The request body. `rule.http.post` only. |
-| `http.redirect` | `string` in `follow`, `error` | `follow` | Follow up to 10 redirects, or fail on one. |
-| `http.extract` | `bool` | `true` | Unpack the file (`.tar`, `.tar.gz`, `.tgz`, `.zip`). |
-| `http.strip` | `int` | `0` | Leading path parts to drop from each archive entry. |
-| `http.filename` | `string` | the last segment of the URL's path, without its query | The name the file is stored and recognized under. |
+| Param | Task-scope address | Type | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `url` | `http.url` | `string` | required | An absolute `http://` or `https://` URL. |
+| `sha256` | `http.sha256` | `string` | required | The SHA-256 of the response body, 64 lower-case hex characters. |
+| `headers` | `http.headers` | `map<string, string>` | `{}` | Request headers. No credential headers. |
+| `body` | `http.body` | `string` | `""` | The request body. `rule.http.post` only. |
+| `redirect` | `http.redirect` | `string` in `follow`, `error` | `follow` | Follow up to 10 redirects, or fail on one. |
+| `extract` | `http.extract` | `bool` | `true` | Unpack the file (`.tar`, `.tar.gz`, `.tgz`, `.zip`). |
+| `strip` | `http.strip` | `int` | `0` | Leading path parts to drop from each archive entry. |
+| `filename` | `http.filename` | `string` | the last segment of the URL's path, without its query | The name the file is stored and recognized under. |
 
 | Artifact | Fields | Transitive |
 | --- | --- | --- |
@@ -156,17 +162,16 @@ tasks without one, such as libraries, aren't run. Requiring no task with a
 program is an error naming the task. Guide:
 [googletest programs](../guide/googletest.md).
 
-| Param | Type | Default | Meaning |
-| --- | --- | --- | --- |
-| `googletest.filter` | `string` | `"*"` | `--gtest_filter`: the tests to run. |
-| `googletest.repeat` | `int`, at least 1 | `1` | `--gtest_repeat`. |
-| `googletest.shuffle` | `bool` | `false` | `--gtest_shuffle`. |
-| `googletest.seed` | `int`, 0 to 99999 | `0` | `--gtest_random_seed`. |
-| `googletest.brief` | `bool` | `false` | `--gtest_brief`. |
-| `googletest.disabled` | `bool` | `false` | `--gtest_also_run_disabled_tests`. |
-| `googletest.fail_fast` | `bool` | `false` | `--gtest_fail_fast`. |
-| `googletest.parallel` | `bool` | `false` | Each test suite in a job of its own (`true`), or each program in one job (`false`). |
-| `googletest.hosts` | `list<string>` | `[]` | Host programs, by name, that the programs may run. |
+| Param | Task-scope address | Type | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `filter` | `googletest.filter` | `string` | `"*"` | `--gtest_filter`: the tests to run. |
+| `repeat` | `googletest.repeat` | `int`, at least 1 | `1` | `--gtest_repeat`. |
+| `shuffle` | `googletest.shuffle` | `bool` | `false` | `--gtest_shuffle`. |
+| `seed` | `googletest.seed` | `int`, 0 to 99999 | `0` | `--gtest_random_seed`. |
+| `brief` | `googletest.brief` | `bool` | `false` | `--gtest_brief`. |
+| `disabled` | `googletest.disabled` | `bool` | `false` | `--gtest_also_run_disabled_tests`. |
+| `fail_fast` | `googletest.fail_fast` | `bool` | `false` | `--gtest_fail_fast`. |
+| `parallel` | `googletest.parallel` | `bool` | `false` | Each test suite in a job of its own (`true`), or each program in one job (`false`). |
 
 With `googletest.parallel = false`, each program runs in one
 `googletest.run` job. With `true`, a `googletest.list` job lists the
@@ -182,8 +187,9 @@ reports, with a test count equal to the number of listed test cases. `googletest
 `googletest.parallel = true`. Each of these jobs needs 1 CPU by default
 (`resources googletest.suite { ... }` in the task changes that). Every job
 that runs a program (`googletest.run`, `googletest.list` and
-`googletest.suite`) may use the host programs of `googletest.hosts`, which
-must be defined in the task's workspace.
+`googletest.suite`) may use the host programs that the task grants with
+`use host.<name>` in its use block, which must be defined in the task's
+workspace.
 
 The params can't be set on the command line directly: a task declares a
 param of its own and forwards it, as `use rule.googletest.run { filter =
@@ -199,12 +205,12 @@ Fetches an image pinned by its digest with one `oci.pull` job, which
 Jolt runs itself, without a command or sandbox, and publishes it as an OCI
 image archive. Guide: [Container images](../guide/containers.md).
 
-| Param | Type | Default | Meaning |
-| --- | --- | --- | --- |
-| `oci.image` | `string` | required | The repository with its registry: `<registry>/<repository>`, such as `docker.io/library/busybox`. |
-| `oci.digest` | `string` | required | The digest of the image manifest or index: `sha256:` and 64 lower-case hex characters. |
-| `oci.name` | `string` | `""`, which is `oci.image` | The name Dockerfiles of other tasks use in `FROM`, such as `busybox:1.36`. |
-| `oci.platform` | `string` | `""`, which is the configuration's `<os>/<arch>` | The platform picked from an index: `<os>/<arch>[/<variant>]`. |
+| Param | Task-scope address | Type | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `image` | `oci.image` | `string` | required | The repository with its registry: `<registry>/<repository>`, such as `docker.io/library/busybox`. |
+| `digest` | `oci.digest` | `string` | required | The digest of the image manifest or index: `sha256:` and 64 lower-case hex characters. |
+| `name` | `oci.name` | `string` | `""`, which is `oci.image` | The name Dockerfiles of other tasks use in `FROM`, such as `busybox:1.36`. |
+| `platform` | `oci.platform` | `string` | `""`, which is the configuration's `<os>/<arch>` | The platform picked from an index: `<os>/<arch>[/<variant>]`. |
 
 | Artifact | Fields | Transitive |
 | --- | --- | --- |
@@ -219,18 +225,18 @@ Assembles an image from a Dockerfile, without a container runtime: one
 `oci.build` job per stage the target stage needs, which Jolt runs itself.
 `RUN` isn't supported. Guide: [Container images](../guide/containers.md).
 
-| Param | Type | Default | Meaning |
-| --- | --- | --- | --- |
-| `oci.source` | `string` | `"Dockerfile"` | The Dockerfile's path, relative to the recipe, or its text if it has a newline. |
-| `oci.context` | `path` | `"."` | The directory `COPY` and `ADD` read. |
-| `oci.buildargs` | `map<string, string>` | `{}` | Values of the Dockerfile's `ARG`s. |
-| `oci.labels` | `map<string, string>` | `{}` | Labels added to the image's configuration. |
-| `oci.annotations` | `map<string, string>` | `{}` | Annotations added to the image's manifest. |
-| `oci.target` | `string` | `""`, the last stage | The stage to build. |
-| `oci.platform` | `string` | `""`, which is the configuration's `<os>/<arch>` | The image's platform. |
-| `oci.tags` | `list<string>` | `[]`, which is `[<task name>]` | The image's tags; an empty list set by the task is an error. |
-| `oci.compression` | `string` in `none`, `gz`, `bz2`, `xz` | `"none"` | `gz` writes `<task>.oci.tar.gz`; `bz2` and `xz` aren't supported yet. |
-| `oci.extract` | `bool` | `false` | Publish the root file system `rootfs/` instead of an archive. |
+| Param | Task-scope address | Type | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `source` | `oci.source` | `string` | `"Dockerfile"` | The Dockerfile's path, relative to the recipe, or its text if it has a newline. |
+| `context` | `oci.context` | `path` | `"."` | The directory `COPY` and `ADD` read. |
+| `buildargs` | `oci.buildargs` | `map<string, string>` | `{}` | Values of the Dockerfile's `ARG`s. |
+| `labels` | `oci.labels` | `map<string, string>` | `{}` | Labels added to the image's configuration. |
+| `annotations` | `oci.annotations` | `map<string, string>` | `{}` | Annotations added to the image's manifest. |
+| `target` | `oci.target` | `string` | `""`, the last stage | The stage to build. |
+| `platform` | `oci.platform` | `string` | `""`, which is the configuration's `<os>/<arch>` | The image's platform. |
+| `tags` | `oci.tags` | `list<string>` | `[]`, which is `[<task name>]` | The image's tags; an empty list set by the task is an error. |
+| `compression` | `oci.compression` | `string` in `none`, `gz`, `bz2`, `xz` | `"none"` | `gz` writes `<task>.oci.tar.gz`; `bz2` and `xz` aren't supported yet. |
+| `extract` | `oci.extract` | `bool` | `false` | Publish the root file system `rootfs/` instead of an archive. |
 
 | Artifact | Fields | Transitive |
 | --- | --- | --- |
@@ -244,9 +250,9 @@ never looked up in a cache and publishes nothing: it runs in every build
 that requests the task. Requiring no task with an image artifact is an
 error naming the task. Guide: [Container images](../guide/containers.md).
 
-| Param | Type | Default | Meaning |
-| --- | --- | --- | --- |
-| `oci.refs` | `list<string>` | `[]`, which is the tags of each image | The references to push to: `<registry>/<repository>:<tag>`. |
+| Param | Task-scope address | Type | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `refs` | `oci.refs` | `list<string>` | `[]`, which is the tags of each image | The references to push to: `<registry>/<repository>:<tag>`. |
 
 Credentials come from the registry's `auths` entry (`auth` or
 `identitytoken`) in `$DOCKER_CONFIG/config.json`, or else

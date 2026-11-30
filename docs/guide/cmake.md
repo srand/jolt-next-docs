@@ -57,8 +57,6 @@ would a `rule.cxx.library` task.
 - **`cmake.options`** are cache entries, `NAME=VALUE` or
   `NAME:TYPE=VALUE`, passed after the rule's own entries so they can
   override them.
-- **`cmake.hosts`** names host programs that the project's custom commands
-  may run (see [Custom commands](#custom-commands)).
 - `cmake.build_type` (default `Release`), `cmake.targets` (default: the
   project's default target) and `cmake.shared` (`BUILD_SHARED_LIBS`)
   complete the settings.
@@ -186,15 +184,15 @@ resolves `Requires` and which options it answers.
 
 Commands run in the sandbox with the toolchain, `cmake`, the generator's
 program (`ninja`, or `make`) and `/bin/sh`. A custom command that runs
-another program needs it listed in `cmake.hosts`, by the name of a host
-program defined in the workspace, in either mode:
+another program needs the task to grant it with `use host.<name>` in its
+use block, by the name of a host program defined in the workspace, in
+either mode:
 
 ```jolt
 task mini {
-  use rule.cmake
+  use rule.cmake { use host.python3 }
   cmake.srcdir = "src"
   cmake.libs   = ["mini"]
-  cmake.hosts  = ["python3"]
 }
 ```
 

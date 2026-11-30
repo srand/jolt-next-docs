@@ -21,8 +21,11 @@ The compile of `src/fast_path.cpp` gets the defines `NET_STATIC` and
 `LEGACY_API`; every other file gets just `NET_STATIC`.
 
 - The pattern is relative to the task's recipe directory and is matched
-  against the task's sources (`cxx.sources` for the builtin C/C++ rules).
-  Glob patterns are allowed.
+  against the sources the task's rules receive (`sources` for the builtin
+  C/C++ rules), whether from task scope, a use block or a result. Glob
+  patterns are allowed.
+- Inside a file block, a param is set by its task-scope address, as in the
+  task body (`cxx.defines`); a short name such as `defines` is an error.
 - `+=` extends the task-wide value for the matching files; `=` replaces it
   for them.
 - When several file blocks match a file, they apply in the order they are
@@ -40,11 +43,13 @@ The compile of `src/fast_path.cpp` gets the defines `NET_STATIC` and
 
 - A pattern that matches none of the task's sources is an error naming the
   pattern, so a renamed file can't silently lose its settings.
-- Patterns also match sources that an earlier rule in the task
-  [provided](data-flow.md#provides-one-rule-feeds-the-next), by the
-  generated file's path relative to its job's output directory. With the
-  `proto.cxx` rule, `file "gen/*.pb.cc" { cxx.flags += ["-Wno-unused"] }`
-  applies to the generated sources.
+- Patterns also match generated sources that a rule receives from an
+  earlier rule, through task scope or a
+  [result](data-flow.md#provides-one-rule-feeds-the-next)
+  (`sources = pb.sources`), by the generated file's path relative to its
+  job's output directory. With the `proto.cxx` rule,
+  `file "gen/*.pb.cc" { cxx.flags += ["-Wno-unused"] }` applies to the
+  generated sources.
 - A file block in a [component](classes.md) applies to every task the
   component generates whose sources contain a matching file.
 
@@ -66,10 +71,13 @@ task lib {
 ```
 
 A rule marks its own params with `per_file`, as in
-`param cxx.defines: list<string> per_file`.
+`param defines: list<string> per_file`, set per file at its task-scope
+address. A `per_file` param of a rule of another family that receives an
+address in its use block (`defines = cxx.defines`) receives each source's
+per-file value of it too.
 
-> TODO(docs): DSL-012 says the pattern is matched against "the task's
-> sources (cxx.sources for the builtin C/C++ rules)". It doesn't say which
+> TODO(docs): DSL-012 says the pattern is matched against "the sources
+> the task's rules receive (sources for the builtin C/C++ rules)". It doesn't say which
 > param holds the sources for a workspace rule, or how a rule's job is tied
 > to "its" file, so per-file params in workspace rules aren't documented
 > further here.

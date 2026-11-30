@@ -22,10 +22,10 @@ the [reference](../reference/builtin-rules.md#rulemeson).
 ```jolt
 task pix {
   use rule.meson {
+    use host.rm  # see "What Meson projects may do"
     srcdir   = "src"
     libs     = ["pix"]
     programs = ["pixtool"]
-    hosts    = ["rm"]  # see "What Meson projects may do"
   }
 }
 
@@ -54,8 +54,8 @@ installed `include/` and links the installed `libpix.a`, as it would a
   a `bin` artifact, so the task can be a
   [tool](../rules/tools-and-hosts.md#tools).
 - **`options`** are Meson options, `NAME=VALUE`, passed as `-D<entry>`.
-- **`hosts`** names host programs that the project's custom targets and
-  generators may run, such as `python3`.
+- **`use host.<name>`** grants a host program that the project's custom
+  targets and generators may run, such as `python3`.
 - `buildtype` (default `release`), `targets` (default: the project's
   default targets) and `shared` (`default_library=shared` or `static`)
   complete the settings.
@@ -99,15 +99,16 @@ empty build directory. A failing step fails the job, naming the step.
 `cmake_prefix_path` lists the installed trees of the task's `rule.cmake`
 and `rule.meson` dependencies, so that `dependency('ZLIB', method :
 'cmake')` finds the CMake packages they installed. Meson's `cmake` method
-runs `cmake`, which the task then lists in `hosts`:
+runs `cmake`, which the task then grants with `use host.cmake`:
 
 ```jolt
 task pix {
   requires = [zlib]
   use rule.meson {
+    use host.cmake
+    use host.rm
     srcdir = "src"
     libs   = ["pix"]
-    hosts  = ["cmake", "rm"]
   }
 }
 ```
@@ -130,9 +131,9 @@ never run and needn't be installed.
 task pix {
   requires = [zlib]
   use rule.meson {
+    use host.rm
     srcdir = "src"
     libs   = ["pix"]
-    hosts  = ["rm"]
   }
 }
 ```
@@ -185,7 +186,7 @@ passes `wrap_mode=nodownload`). Download its sources with
   fails, naming the path or the host.
 - Meson's rule for static libraries runs `rm -f` before `ar`, and `rm` is
   none of the programs above: a project that builds static libraries needs
-  a host program `rm` defined in the workspace (`host rm`) and listed in
-  `meson.hosts`.
+  a host program `rm` defined in the workspace (`host rm`) and granted
+  with `use host.rm` in the task's use block.
 
 Next: [Downloads](downloads.md).

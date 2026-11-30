@@ -13,13 +13,15 @@ task jolt.cli {
 }
 
 task jolt.cli.cppcheck : jolt.cli {
-  use rule.cxx.cppcheck
+  use rule.cppcheck.run
   cxx.defines += ["CPPCHECK"]
 }
 ```
 
-Here `rule.cxx.cppcheck` stands for a workspace rule that declares
-`cxx.sources` and `cxx.defines`.
+Here `rule.cppcheck.run` stands for a workspace rule that reads the C/C++
+values of the task, with `param sources: list<path> from cxx.sources` and
+`param defines: list<string> from cxx.defines` (see
+[Rules and jobs](../rules/writing-rules.md#param)).
 
 ## What the new task gets
 
@@ -29,6 +31,10 @@ Here `rule.cxx.cppcheck` stands for a workspace rule that declares
   only the rules it names and exports only what those rules and its own
   export blocks define. `jolt.cli.cppcheck` above runs no link and has no
   `bin` artifact.
+- It doesn't get the values inside the base task's use blocks, such as
+  `defines += ["MAIN"]` in `use rule.cxx.executable { ... }`: they belong
+  to that use line, not to task scope. Values meant for derived tasks
+  belong in task scope.
 - In its body, `name = value` replaces an inherited value and
   `name += [...]` appends to it. `requires += [...]` adds dependencies;
   `requires = [...]` replaces them.
@@ -44,9 +50,5 @@ doesn't exist is an error naming it.
 
 The new task is separate from the base task: it is requested and required
 by its own name, and its params are bound like any task's.
-
-> Note: a workspace rule may declare a family-prefixed param such as
-> `cxx.sources` to share the C/C++ values of a task; only Jolt's builtin
-> rules are required to use prefixes.
 
 Next: [Classes and components](classes.md).

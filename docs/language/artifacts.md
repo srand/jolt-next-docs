@@ -111,15 +111,11 @@ Each of these is an error naming its location:
 - the same task is a direct dependency through two `requires` entries.
 
 Because a dependency's name becomes readable in the task body, a
-dependency may not be named like something else the body can read: a param
-of the task's rules, `deps`, `exports` or `config`, or a name whose first
-part is one of those. Such a clash is an error naming the dependency, the
-other name and the location of the `requires` entry.
-
-> TODO(docs): with family-prefixed params (`cmake.srcdir`), it is unclear
-> which dependency names clash. DSL-009 scenario S11 still uses a task
-> named `srcdir` next to `rule.cmake`, from before the prefix; with the
-> prefix, a dependency named `cmake` (the first part of `cmake.srcdir`)
-> looks like the clash the rule means.
+dependency may not be named like something else the body can read: the
+task-scope address of a param of the task's rules (a task `cmake.srcdir`
+next to `rule.cmake`), a [result](data-flow.md#provides-one-rule-feeds-the-next)
+of the task, `deps`, `exports` or `config`; nor may its first part be one
+of those. Such a clash is an error naming the dependency, the other name
+and the location of the `requires` entry.
 
 Next: [Switch and configuration reads](switch.md).

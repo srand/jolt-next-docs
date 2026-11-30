@@ -49,8 +49,9 @@ task jolt.cli {
   ```
 
 - A preset value that no rule of the task declares is ignored for that
-  task. One preset can therefore hold settings for both libraries and
-  executables, or for several rule families.
+  task, unless a use block of the task reads its address, which then gets
+  the preset's value. One preset can therefore hold settings for both
+  libraries and executables, or for several rule families.
 - A relative path in a preset stays relative to the preset's own recipe
   directory, wherever the preset is used. `cxx.incpaths = ["include"]` in a
   preset in the workspace root's `jolt.build` means `include` at the root,
@@ -66,6 +67,13 @@ A preset isn't a task: it can't be built, required or listed, and has no
 jobs or artifacts. Preset names follow the rules of task names (dotted
 names allowed) and are unique across the workspace; a preset may share its
 name with a task.
+
+`use preset.<name>` in a use block, as in
+`use rule.cxx.library { use preset.jolt.cxx }`, applies the preset to that
+rule only: its values at the addresses of the rule's params set those
+params, as if written first in the block, and its other values are
+ignored. Task scope doesn't change, so the task's other rules don't see
+them. See [Values for one rule only](data-flow.md#values-for-one-rule-only).
 
 `use preset.<name>` in a [component](classes.md) applies the preset to
 every task the component generates, before the values of the component and

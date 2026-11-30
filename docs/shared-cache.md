@@ -96,6 +96,10 @@ An upload lists each symbolic link of the artifact with its path and
 target, beside its files; the server checks the links as it checks files
 and refuses the whole upload if one has an absolute target, leads outside
 the artifact or names nothing in it. A download recreates them as links.
+Each empty directory of the artifact is listed by its path alone; the
+server refuses the whole upload if one has a size, hash, executable flag
+or link target, shares its path with another entry, or has another entry
+of the upload below it. A download creates them, empty.
 
 ## When the shared cache can't be reached
 

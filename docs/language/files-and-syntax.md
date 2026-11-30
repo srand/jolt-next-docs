@@ -92,7 +92,9 @@ task net {
 ```
 
 A name may be dotted, as in `cxx.sources`: the dotted name is one name,
-the full name of a param of a rule the task uses. Where `+=` appends
+the task-scope address of a param of a rule the task uses (the param
+`sources` of the rules of the family `cxx`; see
+[How values reach rules](data-flow.md)). Where `+=` appends
 matters when values come from several places, such as a
 [preset](presets.md), a [use block](data-flow.md#values-for-one-rule-only),
 a [file block](file-blocks.md) or a [base task](inheritance.md): `=`

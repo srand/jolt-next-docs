@@ -123,7 +123,8 @@ task protobuf {
 ```jolt
 # rules/proto.rules
 # C++ code generated from .proto files with protoc, the program of the
-# protobuf task, for the C/C++ rules listed after this one.
+# protobuf task. It provides the generated sources, headers and their
+# directory as sources, headers and incpaths.
 rule proto.cxx {
   param protos: list<path>
   tool protoc = task protobuf@exec
@@ -135,9 +136,9 @@ rule proto.cxx {
       run     = ["${protoc}", "--cpp_out=${out}/gen", "-I", p.dir, p]
     }
   }
-  provides cxx.sources += outputs(".pb.cc")
-  provides cxx.headers += outputs(".pb.h")
-  provides cxx.incpaths += outputs("gen/")
+  provides sources += outputs(".pb.cc")
+  provides headers += outputs(".pb.h")
+  provides incpaths += outputs("gen/")
 }
 ```
 
@@ -147,9 +148,8 @@ rule proto.cxx {
 # greeting/greeting.h, doesn't expose the generated code.
 task greeting {
   requires = [protobuf]
-  use rule.proto.cxx
-  protos = ["proto/greeting.proto"]
-  use rule.cxx.library
+  pb = use rule.proto.cxx { protos = ["proto/greeting.proto"] }
+  use rule.cxx.library { use pb }
   cxx.sources = ["src/greeting.cpp"]
   cxx.headers = ["include/greeting/greeting.h"]
   cxx.libs    = ["pthread"]
@@ -176,8 +176,10 @@ task default {
 - `greeting` requires `protobuf`, so its compiles see protobuf's installed
   headers and `app` links `libgreeting.a` and then `libprotobuf.a`, which
   `greeting` passes on.
-- `rule.proto.cxx` runs before `rule.cxx.library` and provides the
-  generated sources, headers and include directory to it.
+- `rule.proto.cxx` runs before `rule.cxx.library`. Its use is assigned to
+  the result `pb`, and `use pb` in the use block of `rule.cxx.library`
+  appends the generated sources, headers and include directory to that
+  rule's `sources`, `headers` and `incpaths`.
 - A changed `.proto` file reruns `protoc`, the compiles of `greeting`, its
   archive and the link, but not protobuf's CMake build. The download runs
   once and is reused by every later build and configuration.

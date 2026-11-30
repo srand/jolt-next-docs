@@ -108,14 +108,27 @@ doesn't need gets no job.
 - `oci.compression = "gz"`: the archive is `<task>.oci.tar.gz`. `bz2` and
   `xz` aren't supported yet.
 - `oci.extract = true`: the artifact holds the image's root file system,
-  `rootfs/`, instead of an archive. Its symbolic links stay links, and
-  must be relative and name a file or directory of `rootfs/`: an image
-  whose links have absolute targets, such as `/bin/sh -> /bin/busybox`,
-  fails the job, naming the link. Hard links become copies. A layer
-  entry below a symbolic link that an earlier entry or layer made, such
-  as `lib/x.so` after `lib -> usr/lib`, is never written through the link:
-  it fails the job, naming the layer and the entry. This also applies to
-  the stages that `COPY --from` reads.
+  `rootfs/`, instead of an archive. Its empty directories stay, empty,
+  and its symbolic links stay links. A
+  link with an absolute target is rewritten as the relative target that
+  names the same path counted from `rootfs/`: `bin/sh -> /bin/busybox`
+  becomes `bin/sh -> busybox`, and `lib -> /usr/lib` becomes
+  `lib -> usr/lib`. Every link must then name a file or directory of
+  `rootfs/`, or the job fails, naming the link. Hard links become copies.
+
+  The layers are applied within `rootfs/`, as a container runtime applies
+  them. A layer entry, a whiteout or a hard link's target below a
+  symbolic link that an earlier entry or layer made goes through the link
+  when the link names a directory inside `rootfs/`: `lib/x.so` after
+  `lib -> usr/lib` lands in `usr/lib/x.so`, and `lib` stays a link. An
+  absolute target counts from `rootfs/`, never from the machine's root. A
+  link on the way that leads outside `rootfs/` (`../../outside`, or a
+  chain of links or `..` that climbs out) or names nothing (including a
+  cycle of links) fails the job, naming the job, the layer's digest, the
+  entry and the link; nothing is written or removed outside `rootfs/`. A
+  directory entry replaces a link at its path. The same applies to the
+  stages that `COPY --from` reads, whose links keep their targets as the
+  layers give them.
 
 Symbolic links in the build context are copied as links, with their
 targets, and never followed.

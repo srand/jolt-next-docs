@@ -66,6 +66,30 @@ changing only a link's target rebuilds the readers. On Windows, where a
 worker may not be allowed to create links, a link is placed as a copy of
 what it names; fingerprints stay the same on every OS. See
 [Writing rules](rules/writing-rules.md) for what a link's target may be.
+Unpacking an archive (`http.extract`) or an image (`oci.extract`)
+rewrites a link's absolute target as the relative target that names the
+same path in the unpacked tree, so `bin/sh -> /bin/busybox` is kept as
+`bin/sh -> busybox`; an absolute link that a job writes fails the job.
+The shared cache's server checks every link of an upload: a path and a
+target and nothing else, a path that no other file, link or directory of
+the upload has, and a target that names a file or directory of the same
+artifact. One bad link refuses the whole upload.
+
+An artifact also keeps its **empty directories**, so that a root file
+system keeps the `tmp/`, `proc/` or empty `usr/lib/` that programs expect,
+and a link may name an empty directory. An empty directory below a
+declared output directory, or a declared output directory that is empty
+itself, is stored by its path alone, with no content, and counts zero
+bytes toward the cache's limit; `${out}` itself never is. A directory that
+holds anything isn't stored on its own. Unpacking an archive
+(`http.extract`) or an image (`oci.extract`) keeps their empty
+directories in `tree/` or `rootfs/`. Empty directories are created
+wherever the artifact goes: in the local and shared caches, in
+`.jolt/out` and in the sandbox of a job that reads it, and a reader sees
+them by their paths, so adding or removing one rebuilds it. The shared
+cache's server checks every empty directory of an upload: a path and
+nothing else, a path no other entry has, and nothing of the upload below
+it. One bad entry refuses the whole upload.
 
 The **shared cache**, named in `jolt.workspace`, lets a team and CI share
 artifacts: a hit there is downloaded into your local cache, and a client

@@ -19,12 +19,15 @@ does so out of the box.
   its own.
 - **Completion** of task names in `requires`, rule names after
   `use rule.`, class names after `use class.`, the params of the rules a
-  task uses (only `per_file` ones in file blocks), the fields of primitive
-  jobs, configuration names after `config =` and `@`, and attributes after
-  `config.`.
+  task uses (by task-scope address in the task body, as `cxx.defines`, also
+  after a family such as `cxx.` on the right side of a use block; by short
+  name in a use block and in its `inherit` list), the fields of a result
+  after `pp.`, the fields of primitive jobs, configuration names after
+  `config =` and `@`, and attributes after `config.`.
 - **Hover**: over a task, its documentation (the `#` comments above it)
   and where it is defined; over a param, its type, allowed values, default
-  and documentation; over a rule or class, its params.
+  and documentation, also by its short name in a use block; over a rule or
+  class, its params; over a result, its rule and its fields.
 - **Go to definition** of a task, rule, class, host program or system
   library, and from a path in a recipe to that file.
 - **Formatting**, exactly as `jolt fmt` formats. A document with a syntax
