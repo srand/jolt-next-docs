@@ -1,6 +1,8 @@
 # Downloads
 
-Jobs have no network, so a build can't fetch sources while it runs. To
+Jobs have no network, so a build can't fetch sources while it runs
+(unless a rule grants its jobs the
+[network capability](../rules/writing-rules.md#capabilities)). To
 use a release tarball or any other file from the web, download it with
 `rule.http.get` (or `rule.http.post`), pinned by its SHA-256:
 
@@ -16,7 +18,11 @@ task protobuf_src {
 One `http` job sends a GET request, checks the SHA-256 of the response,
 and unpacks it into the `download` artifact's `dir`, `tree/`. With
 `http.strip = 1` the leading `protobuf-3.21.12/` of each entry is dropped,
-so `tree/CMakeLists.txt` is the project's top-level file.
+so `tree/CMakeLists.txt` is the project's top-level file. Symbolic links
+in the archive stay links with their targets, which must be relative and
+name a file or directory of the tree; a link that is absolute, leads
+outside the tree or names nothing in it fails the job. Hard links become
+copies of what they name.
 
 The download is cached like any artifact. Its fingerprint covers the
 request (url, headers, body, ...) and the SHA-256, but not the

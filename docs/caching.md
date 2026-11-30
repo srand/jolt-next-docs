@@ -17,13 +17,16 @@ looked up under that fingerprint. A job's influences are:
 - the toolchain's identity (see
   [Configurations and toolchains](guide/configurations.md#toolchains-installed-on-the-machine));
 - each workspace input, by path and content hash, and whether it is
-  executable;
+  executable; a symbolic link by its path and target, never followed;
 - each input produced by another job, by that job's fingerprint;
 - its command, with placeholders such as `${out}` left symbolic, and its
   outputs;
 - the environment variables its task passes in, with their values;
 - host programs and system libraries, by the hash of their files;
 - its tools, by the fingerprints of the jobs that built them;
+- the names of the [capabilities](rules/writing-rules.md#capabilities) its
+  rule grants it, such as `network` (what the network serves isn't an
+  influence);
 - the salt of the build, if any (see below).
 
 Not influences: timestamps, file owners and permissions other than the
@@ -52,8 +55,23 @@ evicts the least recently used artifacts when it grows past its limit (by
 default 10% of its file system, at most 100 GiB), and checks each file's
 hash whenever it is read, dropping corrupt artifacts.
 
-> The shared cache, which lets a team and CI share artifacts, is being
-> built. Until then, only the local cache is used.
+An artifact holds files and **symbolic links**. A link is stored by its
+path and target string, with no content, so a tree such as a root file
+system with hundreds of links to one program holds one copy of it, and a
+link counts zero bytes toward the cache's limit. Links are recreated as
+links wherever the artifact goes: in the local and shared caches, in
+`.jolt/out`, and in the sandbox of a job that reads it. Since a job that
+reads an artifact depends on the fingerprint of the job that wrote it,
+changing only a link's target rebuilds the readers. On Windows, where a
+worker may not be allowed to create links, a link is placed as a copy of
+what it names; fingerprints stay the same on every OS. See
+[Writing rules](rules/writing-rules.md) for what a link's target may be.
+
+The **shared cache**, named in `jolt.workspace`, lets a team and CI share
+artifacts: a hit there is downloaded into your local cache, and a client
+whose token may write uploads the artifact of every job it runs. If it is
+unreachable, a build only loses speed. See
+[The shared cache](shared-cache.md).
 
 ## What rebuilds, and why
 
@@ -147,6 +165,14 @@ Jobs
         base            3b51848c...1d6e28d3
         read            greet/include/greet/greet.h d5b30190...efe3a0e8c6
 ```
+
+When the command line itself isn't what you expected, `jolt inspect
+<request>` (without `-vv`) shows, under each rule, every param's value
+and where it came from: the task, a preset, a class or component, a base
+task, a use block, a rule that provided it, or the param's default, with
+file and line. It also lists the per-file values of the sources that
+`file` blocks change. `jolt inspect rule.<name>` shows a rule's params
+and their defaults, and `jolt inspect preset.<name>` a preset's values.
 
 `jolt inspect` never runs a job and never changes the cache. With
 `--salt <text>` it shows the fingerprints that a salted build would

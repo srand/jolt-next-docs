@@ -43,7 +43,14 @@ built from them.
 | `cxx.link` | Links an executable or a shared library. |
 | `cmake` | Configures, builds and installs a CMake project in one job (`rule.cmake` with `cmake.opaque = true`). |
 | `cmake.configure`, `cmake.import`, `cmake.edge`, `cmake.install` | The jobs of `rule.cmake` with `cmake.opaque = false`, its default: configure, read the Ninja graph, one job per edge, install. |
+| `meson` | Configures, builds and installs a Meson project in one job (`rule.meson` with `meson.opaque = true`). |
+| `meson.configure`, `meson.import`, `meson.edge`, `meson.install` | The jobs of `rule.meson` with `meson.opaque = false`, its default, as for `rule.cmake`. |
 | `http` | Downloads one file pinned by its SHA-256, without a command or sandbox. |
+| `googletest.run` | Runs a googletest program and writes its JUnit XML report (`rule.googletest.run`). |
+| `googletest.list`, `googletest.suite`, `googletest.report` | The jobs of `rule.googletest.run` with `googletest.parallel = true`: list the program's test cases and create one `googletest.suite` job per test suite, which runs the suite's listed test cases, and merge their reports, without a command. |
+| `oci.pull` | Fetches a container image pinned by its digest and writes it as an OCI image archive, without a command or sandbox. |
+| `oci.build` | Assembles one stage of a Dockerfile's image, without a command, a container runtime or a sandbox. |
+| `oci.push` | Uploads an image archive to a registry, without a command or sandbox; never looked up in a cache and publishes nothing. |
 
 ## cxx.compile
 
@@ -93,5 +100,19 @@ and `src/io/util.cpp` don't collide: `src/net/util.cpp.o`,
 Any rule may declare `http` jobs, with the same checks as the builtin
 download rules. See [Downloads](../guide/downloads.md) for what an `http`
 job does.
+
+## oci.pull and oci.push
+
+| Kind | Field | Type | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `oci.pull` | `image` | `string` | | `<registry>/<repository>`. |
+| `oci.pull` | `digest` | `string` | | The digest of the manifest or index. |
+| `oci.pull` | `name` | `string` | `""` | Not part of the fingerprint. |
+| `oci.pull` | `platform` | `string` | `""`, the configuration's `<os>/<arch>` | The platform picked from an index. |
+| `oci.push` | `archive` | `path` | | An OCI image archive another job wrote. |
+| `oci.push` | `refs` | `list<string>` | `[]`, the image's tags | `<registry>/<repository>:<tag>` references. |
+
+A `oci.pull` job writes `<task>.oci.tar` and `<task>.digest`. See
+[Container images](../guide/containers.md).
 
 Next: [The sandbox](sandbox.md).

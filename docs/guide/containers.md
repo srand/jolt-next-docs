@@ -1,0 +1,192 @@
+# Container images
+
+Jolt builds container images itself, without Docker, a daemon or any
+container runtime, in three builtin rules:
+
+- `rule.oci.pull` fetches an image pinned by its digest and publishes it
+  as an OCI image archive;
+- `rule.oci.build` assembles an image from a Dockerfile, on base images
+  that other tasks pull or build, and files of the workspace;
+- `rule.oci.push` uploads the images of the tasks a task requires.
+
+Jolt talks to registries with the OCI distribution API over HTTPS; no job
+gets network access.
+
+## Pulling an image
+
+```jolt
+task busybox {
+  use rule.oci.pull {
+    image  = "docker.io/library/busybox"
+    digest = "sha256:7b3ccabffc97de872a30dfd234fd972a66d247c8cfc69b0550f276481852627c"
+    name   = "busybox:1.36"
+  }
+}
+```
+
+One `oci.pull` job fetches the manifest or index that `digest` names
+and checks that its digest is `digest`. For an index it picks the image of
+`platform` (by default the configuration's `<os>/<arch>`, such as
+`linux/amd64`), then fetches the image's config and layers, checking each
+one's digest. The image artifact holds the archive `busybox.oci.tar`, which
+holds the image of that one platform.
+
+The pull is cached like any artifact. Its fingerprint covers `image`,
+`digest` and `platform`, not `name`, so a later build, or another machine
+with the shared cache, sends no request to the registry.
+
+The job fails, and publishes nothing, when the registry can't be reached
+or answers with an error, when it serves content with another digest (the
+error names both), when an index has no image for the platform (the error
+lists the platforms it has), or when a config or layer has another digest
+than its manifest says.
+
+`image` must name its registry (`docker.io/library/busybox`, not
+`busybox`) and `digest` must be `sha256:` followed by 64 lower-case
+hexadecimal characters; anything else is an error where the task sets it.
+
+## Building an image from a Dockerfile
+
+```jolt
+task app.image {
+  requires = [busybox, app]
+  use rule.oci.build {
+    tags = ["registry.example/app:1.0"]
+  }
+}
+```
+
+with `Dockerfile` next to the recipe:
+
+```dockerfile
+FROM busybox:1.36
+COPY hello.sh /hello.sh
+CMD ["/hello.sh"]
+```
+
+Jolt reads the Dockerfile and writes the image's layers and configuration
+directly. Each `COPY` and `ADD` adds one layer whose entries are sorted by
+path, owned by 0:0 unless `--chown` says otherwise, with every time 0, and
+the image's config has time 0 too: the same inputs give an image of the
+same digest on any machine. The image artifact holds the archive
+`app.image.oci.tar`, tagged with `tags` (by default the task's name).
+
+Supported instructions:
+
+| Instruction | What it does |
+| --- | --- |
+| `FROM` | `scratch`, an earlier stage (`AS <name>`), or an image a task in `requires` provides: the `name` of a `rule.oci.pull` image or a tag of a `rule.oci.build` image. Nothing is pulled. |
+| `COPY`, `ADD` | Files and directories of the context (`oci.context`, by default the recipe's directory), or of an earlier stage with `COPY --from=<stage>`; `--chown=<uid>:<gid>` as numbers and `--chmod=<octal>`. `ADD` also unpacks a local tar archive (plain or gzip); it fetches nothing. |
+| `ENV`, `ARG`, `LABEL`, `WORKDIR`, `USER`, `ENTRYPOINT`, `CMD`, `EXPOSE`, `VOLUME`, `STOPSIGNAL` | Set the image's configuration. `ARG`s take `oci.buildargs`. |
+
+`RUN` isn't supported yet: a Dockerfile with `RUN` in a stage that is
+built is an error naming its line. So are `HEALTHCHECK`, `ONBUILD`,
+`SHELL` and flags such as `COPY --link`. What an image needs comes from
+its base image or from files other tasks build: copy a program another
+task links, rather than compiling it in the image.
+
+A `FROM` that names an image no task in `requires` provides is an error
+naming the Dockerfile's line, before anything runs.
+
+### Stages
+
+Each stage that the target stage (`oci.target`, by default the last)
+needs gets an `oci.build` job of its own, named by the stage's name or
+position, such as `app.image oci.build docs`. A stage's job waits only
+for the stages it names in `FROM` and `COPY --from`, so independent
+stages are built in parallel, and a stage whose inputs didn't change is
+found in the cache while the others are built again. A stage the target
+doesn't need gets no job.
+
+### Other settings
+
+- `oci.source`: the Dockerfile's path, or its text if it has a newline.
+- `oci.platform`: the image's platform, by default the configuration's
+  `<os>/<arch>`.
+- `oci.labels` and `oci.annotations`: added to the image's configuration
+  and manifest.
+- `oci.compression = "gz"`: the archive is `<task>.oci.tar.gz`. `bz2` and
+  `xz` aren't supported yet.
+- `oci.extract = true`: the artifact holds the image's root file system,
+  `rootfs/`, instead of an archive. Its symbolic links stay links, and
+  must be relative and name a file or directory of `rootfs/`: an image
+  whose links have absolute targets, such as `/bin/sh -> /bin/busybox`,
+  fails the job, naming the link. Hard links become copies. A layer
+  entry below a symbolic link that an earlier entry or layer made, such
+  as `lib/x.so` after `lib -> usr/lib`, is never written through the link:
+  it fails the job, naming the layer and the entry. This also applies to
+  the stages that `COPY --from` reads.
+
+Symbolic links in the build context are copied as links, with their
+targets, and never followed.
+
+The job's fingerprint covers the Dockerfile, the path, content and mode
+of each file its `COPY` and `ADD` read, the params and the base images.
+Editing one of them builds the image again; nothing else does.
+
+## Pushing images
+
+```jolt
+task app.push {
+  requires = [app.image]
+  use rule.oci.push
+}
+```
+
+For each image artifact of the tasks in `requires`, one `oci.push` job
+uploads the blobs the registry doesn't have yet, then the manifest, under
+each reference: the image's tags, or `refs` if the task sets them:
+
+```jolt
+task busybox.mirror {
+  requires = [busybox]
+  use rule.oci.push {
+    refs = ["registry.example/mirror/busybox:1.36"]
+  }
+}
+```
+
+A push job is never looked up in a cache and publishes nothing: it runs in
+every build that requests its task, after the image it pushes, even when
+that image was found in the cache. Its line names each reference and the
+image's digest:
+
+```text
+succeeded app.push@linux-amd64-gcc oci.push app.oci.tar registry.example/app:1.0@sha256:3f1c... (0.4 s)
+```
+
+A pulled image has no tags, so pushing one needs `refs`. A task that uses
+`rule.oci.push` and requires no task with an image artifact is an
+error, as is a ref that isn't `<registry>/<repository>:<tag>`.
+
+With `--remote`, push jobs run on the client.
+
+## Credentials
+
+Requests are anonymous until a registry asks for authentication. Then
+Jolt uses the registry's entry in the Docker config file of the machine
+that runs the job: `$DOCKER_CONFIG/config.json`, or else
+`~/.docker/config.json`. An entry's `auth` (base64 of `user:password`) or
+`identitytoken` is used; credential helpers (`credsStore`, `credHelpers`)
+aren't run. `docker login` writes such an entry when no credential helper
+is configured.
+
+Credentials never appear in fingerprints, logs, artifacts or Jolt's
+output. A registry that refuses them fails the job with an error naming
+the reference.
+
+## The image artifact
+
+| Field | Holds |
+| --- | --- |
+| `archive` | `[<task>.oci.tar]`: the OCI image archive |
+| `digest` | `[<task>.digest]`: a file holding the digest of the image manifest in the archive |
+| `name` | `rule.oci.pull` only: the name Dockerfiles use, `name` or else `image` |
+| `tags` | `rule.oci.build` only: the image's tags |
+| `rootfs` | `rule.oci.build` with `oci.extract = true`, instead of `archive`: `[rootfs/]` |
+| `platform` | `rule.oci.pull` only: the image's platform |
+
+`archive` and `digest` are lists of one path, so that a rule reads the
+archives of every required task as `deps.image.archive`. The digest of
+the image manifest is a file because, for an index, it is known only once
+the job has run.

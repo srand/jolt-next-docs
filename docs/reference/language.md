@@ -28,7 +28,7 @@ explains each part with examples.
 | --- | --- |
 | `jolt.workspace` | `workspace { ... }` (exactly one), `config <name> { ... }` |
 | `jolt.build` | `task`, `component`, `preset` |
-| `*.rules` | `rule`, `host`, `syslib` |
+| `*.rules` | `rule`, `host`, `syslib`, `toolchain` |
 | `*.classes` | `class` |
 
 ## Statement forms
@@ -42,14 +42,18 @@ explains each part with examples.
 | `rule <name> { ... }` | `*.rules` | Defines a rule, used as `rule.<name>`. |
 | `class <name> { ... }` | `*.classes` | Defines a class, used as `class.<name>`. |
 | `host <name>`, `host <name> { dirs = [...] }` | `*.rules` | Defines a host program, used as `host.<name>`. |
-| `syslib <name> { libs = [...] }` | `*.rules` | Defines a system library, required as `syslib.<name>`. |
+| `syslib <name> { libs = [...] }`, `syslib <name> { pkgconfig = "<module>" }` | `*.rules` | Defines a system library, required as `syslib.<name>`: linked by its `libs`, or with the flags and libraries of a pkg-config module. |
+| `toolchain <name> : <base> { version = "..."  cc = "..."  cxx = "..."  cl = "..."  task = <task> }` | `*.rules` | Defines a toolchain based on a builtin one (`gcc`, `clang`, `msvc`, `go`) or another definition, named in a configuration's `toolchain`. See [Named toolchains](../guide/configurations.md#named-toolchains). |
 | `<name> = <expr>`, `<name> += <list>` | most blocks | Sets or appends to a value. |
 | `param <name>: <type> [in [...]] [= <default>] [per_file]` | task, rule, class | Declares a parameter. `per_file` only in rules. |
 | `use rule.<name> [{ ... }]` | task, switch case | Applies a rule, optionally with values for it only. |
 | `use preset.<name>` | task, preset, component, class task block | Applies a preset. |
 | `use class.<name> [{ ... }]` | component, class | Applies a class. |
+| `use config.<name>` | task (at most one, not in a switch) | Pins the task's configuration: its instances are always built in `<name>`. |
 | `use host.<name>` | rule | Makes a host program available to the rule's jobs. |
-| `requires = [...]`, `requires += [...]` | task (not a preset) | Declares dependencies. Entries: `t`, `t { p = v }`, `t [config = c]`, `t [config = exec]`, `private t`, `syslib.<name>`. |
+| `use caps.network` | rule, use block of `use rule.<name>` | Grants the rule's jobs the machine's network ([capabilities](../rules/writing-rules.md#capabilities)). The only capability. |
+| `requires = [...]`, `requires += [...]` | task (not a preset) | Declares dependencies. Entries: `t`, `t { p = v }`, `t@c`, `t@c { p = v }`, `t@exec`, `private t`, `syslib.<name>`. |
+| `local = true` | task, class task block, component task block | With `--remote`, the task's jobs run on the client, never on the cluster. A bool, `false` by default; inherited from a base task; not part of any fingerprint. |
 | `env = [...]` | task | Environment variables passed into the task's jobs. |
 | `export <artifact> { ... }` | task, rule | Defines or adds to a named artifact. In a rule, fields may be typed: `files: list<path> = ...`. |
 | `file "<pattern>" { ... }` | task, component | Per-file values. |
@@ -57,7 +61,7 @@ explains each part with examples.
 | `for each <x> in <list> { ... }` | rule | Repeats its body for each element. |
 | `job [<kind>] { ... }` | rule | Declares a job: plain (`inputs`, `outputs`, `run`) or a primitive kind such as `cxx.compile`. |
 | `resources [<kind>] { ... }` | job, task | `cpus`, `memory`, `timeout`. In a task, optionally for one job kind. |
-| `tool <name> = task <task> [[config = ...]]` | rule | Makes a task's program available as `${<name>}`. |
+| `tool <name> = task <task>[@<config>]` | rule | Makes a task's program available as `${<name>}`. |
 | `provides <param> += <list>` | rule | Adds to a param of the rules that follow in the task. |
 | `exec { os = ..., arch = ... }` | config | The execution platform. |
 
@@ -129,4 +133,4 @@ Comprehensions: `[for x in xs if cond: expr]` and
 | --- | --- |
 | `config.os` | `linux`, `macos`, `windows`, `none` |
 | `config.arch` | `amd64`, `arm64`, `armv6m`, `armv7m`, `armv7em`, `armv8m.main`, `riscv32`, `riscv64`, `xtensa` |
-| `config.toolchain` | `gcc`, `clang`, `msvc` |
+| `config.toolchain` | `gcc`, `clang`, `msvc`: the kind of the configuration's C/C++ toolchain, also when it names a defined toolchain |

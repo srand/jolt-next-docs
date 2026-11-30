@@ -23,7 +23,8 @@ Configuration attributes are inputs too, and they are recorded:
 
 What a job does when it runs is confined the same way, by the
 [sandbox](../rules/sandbox.md): it reads only what it declares and has no
-network.
+network, unless its rule grants it the
+[network capability](../rules/writing-rules.md#capabilities).
 
 ## Environment variables
 

@@ -14,6 +14,9 @@ does so out of the box.
   open editors' contents, not only the files on disk, and the workspace's
   default configuration. An error in another file that stops this one from
   evaluating is shown on this file's first line, naming the other file.
+  The tasks of included workspaces are known, as in a build; a file of an
+  included workspace is checked in that workspace, as if it were built on
+  its own.
 - **Completion** of task names in `requires`, rule names after
   `use rule.`, class names after `use class.`, the params of the rules a
   task uses (only `per_file` ones in file blocks), the fields of primitive
@@ -45,4 +48,6 @@ npx @vscode/vsce package
 code --install-extension jolt-0.1.0.vsix
 ```
 
-Turn on format on save for these files to keep recipes canonical.
+The extension formats these files with `jolt fmt` every time they are saved,
+so recipes stay canonical. To turn that off, set `editor.formatOnSave` to
+`false` for the `[jolt]` language in your settings.

@@ -16,7 +16,7 @@ the rule's commands as `${<name>}`:
 ```jolt
 rule proto.cxx {
   param protos: list<path>
-  tool protoc = task protobuf [config = exec]
+  tool protoc = task protobuf@exec
 
   for each p in protos {
     job {
@@ -41,7 +41,7 @@ rule proto.cxx {
 - The tool task's whole `bin` artifact is staged, read-only, in the sandbox
   of every job of the rule. Shared libraries placed beside the program,
   as `rule.cxx.executable` does, are found.
-- `[config = exec]` builds the tool for the execution platform of the jobs
+- `@exec` builds the tool for the execution platform of the jobs
   that run it, which matters when cross-compiling: the generator must run
   on the build machine, not on the target. Without it, the tool is built in
   the task's own configuration.
@@ -112,7 +112,10 @@ rule codegen {
   hash of the executable of every host program the rule uses. Replacing
   `/usr/bin/python3` with a different executable reruns the job; the same
   executable at another path on another machine gives the same
-  fingerprint. The contents of `dirs` are not hashed.
+  fingerprint. The contents of `dirs` are not hashed. In a Nix shell, a
+  host program whose executable lies in a store path of the shell's closure
+  is identified by that store path's name and its path in it instead (see
+  [Building in a Nix shell](../remote-builds.md#building-in-a-nix-shell)).
 - `use host.<name>` belongs in rules only; in a task or component it is an
   error. Using a host program that isn't defined is an error naming it.
   Two definitions of one host program are an error naming both.

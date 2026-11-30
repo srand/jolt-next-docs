@@ -4,19 +4,19 @@
 
 A **configuration** is a named set of attributes in `jolt.workspace` that
 says what to build for: target OS, architecture and toolchain, optionally
-a toolchain version and a sysroot, any attributes of your own, and the
-execution platform its jobs run on.
+a sysroot, any attributes of your own, and the execution platform its jobs
+run on.
 
 ```jolt
 workspace {
   default_config = linux-amd64-gcc
+  rules          = "rules"
 }
 
 config linux-amd64-gcc {
-  os                = "linux"
-  arch              = "amd64"
-  toolchain         = "gcc"
-  toolchain.version = "14"
+  os        = "linux"
+  arch      = "amd64"
+  toolchain = "gcc14"
 }
 
 config linux-arm64-clang {
@@ -38,20 +38,35 @@ config cortex-m4-gcc {
 }
 ```
 
+where `rules/toolchains.rules` defines the toolchain `gcc14` (see
+[Named toolchains](#named-toolchains)):
+
+```jolt
+toolchain gcc14 : gcc { version = "14" }
+```
+
 | Attribute | Required | Meaning |
 | --- | --- | --- |
 | `os` | yes | `linux`, `macos`, `windows` or `none` (bare metal). |
 | `arch` | yes | `amd64`, `arm64`, `armv6m`, `armv7m`, `armv7em`, `armv8m.main`, `riscv32`, `riscv64` or `xtensa`. |
-| `toolchain` | yes | `gcc`, `clang` or `msvc`. |
-| `toolchain.version` | no | The toolchain version a machine must have to run the jobs. |
-| `toolchain.task` | no | A task that provides the toolchain; see [below](#a-toolchain-from-a-task). |
+| `toolchain` | yes | A toolchain: builtin (`gcc`, `clang`, `msvc` or `go`) or [defined](#named-toolchains), or a list of them, at most one of each language, as `["gcc14", "go"]`. |
 | `sysroot` | no | The sysroot every compile and link passes with `--sysroot`. |
 | `exec { os, arch }` | for `os = "none"` | The execution platform: the OS and architecture the configuration's jobs run on. Defaults to the configuration's own. |
 | anything else | no | Your own attributes, such as `board`, read as `config.board`. |
 
-The values of `os`, `arch` and `toolchain` must come from the lists above;
-anything else is an error naming the configuration, the attribute and the
-value. A configuration missing one of them is an error too.
+The values of `os` and `arch` must come from the lists above; anything
+else is an error naming the configuration, the attribute and the value.
+A `toolchain` that isn't builtin or defined is an error naming it and the
+toolchains there are; a list with two C/C++ toolchains (or two go ones),
+or an empty list, is an error naming the configuration. A configuration
+missing `os`, `arch` or `toolchain` is an error too.
+
+`config.toolchain` reads the kind of the configuration's C/C++ toolchain:
+`gcc`, `clang` or `msvc`, also for a defined toolchain such as `gcc14`.
+
+A toolchain's version, drivers and providing task belong to its
+definition: `toolchain.version` and `toolchain.task` in a configuration
+are errors that say to define a toolchain instead.
 
 > TODO(docs): DSL-005 doesn't say whether `sysroot` is a workspace path
 > or a path on the machine, or relative to what. The example above assumes
@@ -78,16 +93,18 @@ Naming a configuration that isn't defined is an error naming it.
 ### Running jobs
 
 A job runs on your machine only if the machine's OS and architecture are
-the job's execution platform and it has the job's toolchain (with
-`toolchain.version`, if set). Otherwise the job fails with an error naming
-what it needs and what the machine has. A
+the job's execution platform and it has the job's toolchain (of its
+definition's version, if it sets one). Otherwise the job fails with an
+error naming what it needs and what the machine has. A
 [toolchain from a task](#a-toolchain-from-a-task) needs no installed
 toolchain, only the execution platform.
 
 Dependencies inherit the configuration of the task that requires them.
-A `requires` entry or a tool can switch it, with `[config = <name>]` or
-`[config = exec]`; see [Tasks](../language/tasks.md#dependencies-requires)
-and [Tools](../rules/tools-and-hosts.md#tools).
+A `requires` entry or a tool can switch it, with `@<name>` or `@exec`,
+as on the command line, and a task can pin its own configuration with
+`use config.<name>`; see [Tasks](../language/tasks.md#dependencies-requires)
+and [Tools](../rules/tools-and-hosts.md#tools). `exec` is reserved and
+can't name a configuration.
 
 ### What a configuration change rebuilds
 
@@ -95,6 +112,51 @@ The fingerprint of every job includes the configuration's OS,
 architecture and toolchain identity, and the other attributes its task
 reads, not the configuration's name. See
 [Switch and configuration reads](../language/switch.md#reads-decide-what-rebuilds).
+
+## Named toolchains
+
+Jolt has the builtin toolchains `gcc`, `clang` and `msvc` (C/C++) and `go`.
+Define your own in a `*.rules` file of the workspace's rules directory,
+based on a builtin toolchain or on another definition, and name it in
+configurations:
+
+```jolt
+toolchain gcc13 : gcc { version = "13" }
+toolchain gcc13x : gcc13 { cxx = "/opt/gcc-13/bin/g++" }
+toolchain go123 : go { version = "1.23" }
+toolchain poky : gcc { task = poky-sdk }
+```
+
+| Setting | Kinds | Meaning |
+| --- | --- | --- |
+| `version` | all | The version the machine's toolchain must have: equal to the version the driver reports, or a prefix of it that ends before a dot, so `"13"` matches 13 and 13.2.0 but not 130.1. |
+| `cc`, `cxx` | gcc, clang | The C and C++ drivers, by path, instead of `gcc`/`g++` or `clang`/`clang++` on `PATH`. Without `cc`, the C driver is the one beside the C++ driver. |
+| `cl` | msvc | The compiler driver, by path. |
+| `task` | gcc, clang, msvc | The task whose `export toolchain` provides the toolchain; see [A toolchain from a task](#a-toolchain-from-a-task). It decides the drivers, so it can't go with `version`, `cc`, `cxx` or `cl`. |
+
+- A definition's kind is that of the builtin toolchain it is ultimately
+  based on; settings it doesn't set come from its base. `gcc13x` above is
+  a gcc toolchain of version 13 with the C++ driver `/opt/gcc-13/bin/g++`.
+- Without `cxx`, a toolchain with a version is looked for as `g++` on
+  `PATH` and, if that one has another version, as `g++-13` (or
+  `clang++-13`).
+- If no toolchain of the machine matches, the build fails before it
+  starts, with an error naming the toolchain, its version and the version
+  found. With `jolt build --remote`, the scheduler chooses among the
+  workers' toolchains of the definition's version instead.
+- Errors name the definition and its file and line: an unknown base (with
+  the toolchains there are), a cycle of bases, a name that is already
+  builtin or defined, a setting other than the four above or one that
+  doesn't apply to the kind (a go toolchain sets only `version`), and an
+  empty version.
+- The toolchains an
+  [included workspace](../reference/workspace.md#including-another-workspace)
+  defines are its own: configurations of the workspace root name the
+  root's.
+
+Naming a toolchain by a definition doesn't change its identity: a build
+of `gcc13` uses the same toolchain identity, and hits the same cache
+entries, as the machine's gcc 13 named any other way.
 
 ## Toolchains installed on the machine
 
@@ -127,7 +189,9 @@ When the C++ driver found on `PATH` is a file in `/nix/store`, as in a
   OpenSSL.
 
 `nix-store` must be on `PATH`; if it isn't, the jobs fail with an error
-saying so.
+saying so. With `jolt build --remote`, the client computes a Nix
+toolchain's identity itself and its jobs run on workers with Nix (see
+[Building in a Nix shell](../remote-builds.md#building-in-a-nix-shell)).
 
 ## A toolchain from a task
 
@@ -151,12 +215,18 @@ task arm-sdk {
 }
 ```
 
+A toolchain defined with `task` in the rules directory names it, and the
+configuration names the toolchain:
+
+```jolt
+toolchain arm : gcc { task = arm-sdk }
+```
+
 ```jolt
 config linux-arm64-sdk {
-  os             = "linux"
-  arch           = "arm64"
-  toolchain      = "gcc"
-  toolchain.task = "arm-sdk"
+  os        = "linux"
+  arch      = "arm64"
+  toolchain = "arm"
   exec {
     os   = "linux"
     arch = "amd64"
@@ -171,7 +241,8 @@ config linux-arm64-sdk {
   `lib`, `incpaths` and `libpaths`. A missing field is an error.
 - Paths are relative to the outputs of the task's jobs, here the `tree/`
   that the download unpacks.
-- The configuration's `toolchain` must equal the export's `kind`.
+- The kind of the toolchain definition, here gcc, must equal the export's
+  `kind`.
 - The toolchain task is built for the execution platform. Every compile,
   archive and link of the configuration waits for its `toolchain` artifact
   only, runs the drivers it names, with `--sysroot` if it names a sysroot,

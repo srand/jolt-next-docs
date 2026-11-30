@@ -7,8 +7,7 @@ ws/
 ├── jolt.workspace
 ├── jolt.build              # preset and default task
 ├── rules/
-│   ├── system.rules        # googletest, from the machine
-│   └── net.rules           # runs the tests of net
+│   └── system.rules        # googletest, from the machine
 ├── net/
 │   ├── jolt.build          # net, net.tests, net.check
 │   ├── include/net/*.h
@@ -52,21 +51,6 @@ syslib googletest { libs = ["gtest"] }
 ```
 
 ```jolt
-# rules/net.rules
-# Runs the tests of net. The job fails if a test fails.
-rule net.unittests {
-  param gtest_filter: string = "*"
-  tool tests = task net.tests
-  job {
-    outputs = ["report.xml"]
-    run     = ["${tests}", "--gtest_filter=${gtest_filter}", "--gtest_output=xml:${out}/report.xml"]
-  }
-  # The report is the artifact the build asks for, so the job runs.
-  export report { files = outputs(".xml") }
-}
-```
-
-```jolt
 # net/jolt.build
 # The networking library.
 task net {
@@ -89,8 +73,8 @@ task net.tests {
 # jolt build net.check:filter='Socket*'.
 task net.check {
   param filter: string = "*"
-  use rule.net.unittests
-  gtest_filter = filter
+  requires = [net.tests]
+  use rule.googletest.run { filter = filter }
 }
 ```
 
@@ -106,10 +90,8 @@ task app {
 
 `jolt build` builds the application and runs the tests. The test run is
 cached like any job: it runs again only when the test program, or the
-filter, changes. A failing test fails the build, and its output is shown.
-
-A rule's `tool` names a fixed task, so each test program gets its own
-small rule like `net.unittests`.
+filter, changes. A failing test fails the build, which names it, and its
+output is shown. See [googletest programs](googletest.md).
 
 ## Code generated from .proto files
 
@@ -144,7 +126,7 @@ task protobuf {
 # protobuf task, for the C/C++ rules listed after this one.
 rule proto.cxx {
   param protos: list<path>
-  tool protoc = task protobuf [config = exec]
+  tool protoc = task protobuf@exec
 
   for each p in protos {
     job {
@@ -204,12 +186,12 @@ task default {
 ## A generator for a cross build
 
 When you build for another target, a code generator must still run on the
-build machine. `[config = exec]` on the `tool` line, as in `proto.cxx`
+build machine. `@exec` on the `tool` line, as in `proto.cxx`
 above, builds the tool for the execution platform of the jobs that run
 it. With a configuration for an ARM board whose `exec` is `linux`/`amd64`,
 `protoc` is built for `linux`/`amd64` while `greeting` is compiled for
 the board. A `requires` entry can switch configuration the same way:
-`requires = [codegen [config = exec]]`.
+`requires = [codegen@exec]`.
 
 ## Debug and release builds
 

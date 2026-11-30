@@ -1,0 +1,181 @@
+# Running workers
+
+Workers run the jobs of remote builds. Each one registers with the
+scheduler, says which toolchains it has, takes the jobs the scheduler
+assigns it, fetches their inputs from the shared cache, runs them in the
+sandbox, and uploads their artifacts back to the shared cache. A worker
+never parses recipes: it gets each job fully described, computes the job's
+fingerprint again from what it fetched, and refuses to run a job whose
+fingerprint differs from the client's, naming what differs.
+
+You need a running scheduler (`jolt scheduler`) and shared cache
+(`jolt cache serve`).
+
+## A worker token
+
+On the scheduler's host, create a token with the `worker` role and import
+the same token into the shared cache's token store, so that the worker
+uses one token for both:
+
+```sh
+jolt token create --role worker --config /etc/jolt/scheduler.conf > worker.token
+jolt token import --role worker --config /etc/jolt/cache.conf < worker.token
+```
+
+Copy `worker.token` to the worker's machine, readable only by the user that
+runs the worker (`chmod 600`): a token file others can read is refused.
+
+## The configuration
+
+`/etc/jolt/worker.conf`:
+
+```text
+worker {
+  scheduler  = "https://sched.example:9091"
+  cache      = "https://cache.example:9092"
+  ca         = "/etc/jolt/ca.pem"        # if your servers' certificates come from your own CA
+  token_file = "/etc/jolt/worker.token"
+  cache_dir  = "/var/cache/jolt"
+  cpus       = 16
+}
+```
+
+Every setting is listed under
+[`jolt worker`](reference/cli.md#jolt-worker); any of them can also be
+given on the command line, such as `jolt worker --cache-dir /scratch/jolt`.
+
+## Starting it
+
+```sh
+jolt worker
+```
+
+It first checks that it can set up the sandbox; on a machine with user
+namespaces disabled it stops and says how to enable them. It then prints
+the toolchains it offers, for example:
+
+```text
+toolchain gcc 13.2.0 /usr/bin/gcc
+toolchain gcc 14.1.0 /usr/bin/gcc-14
+toolchain clang 18.1.8 /usr/bin/clang
+```
+
+and registers as the machine's host name, or the `id` you set. Builds whose
+configurations name a toolchain get the identity that most workers report,
+so keep the toolchains of your workers identical.
+
+To offer only some toolchains, list them; the list replaces detection:
+
+```text
+worker {
+  ...
+  toolchain {
+    kind   = "gcc"
+    driver = "/opt/gcc-14/bin/gcc"
+  }
+}
+```
+
+If a toolchain changes while the worker runs, for example after a package
+upgrade, the worker notices it before its next job, registers again with
+the new identity, and hands the job back to the scheduler.
+
+## Stopping it
+
+Send SIGTERM (or press Ctrl-C) once: the worker takes no new jobs, lets
+the ones it is running finish and upload their artifacts, deregisters and
+exits with 0. Nobody's build fails. Send it a second time to stop at once:
+its running jobs are killed, publish nothing and go back to the scheduler
+to run elsewhere, and the worker exits with 1.
+
+## When the scheduler goes away
+
+A worker that loses its connection keeps running its jobs and reconnects
+after 1, 4, 10, 15, 20, 25, 35 and then every 40 seconds, and reports their
+results once it is back. A scheduler that restarts forgets every worker;
+workers register again on their own. A worker whose Jolt uses another
+fingerprint format version than the scheduler is refused and exits with an
+error naming both versions.
+
+## What a job finds on the worker
+
+A host program of your workspace is found on the worker's `PATH`, and the
+`dirs` of its definition, as your machine evaluated them, are resolved
+beside the program the worker found: each must exist on the worker too, or
+the job fails naming the directory and the worker. Jolt's own host programs
+(`cmake`, `ninja`, `make`, `meson`) use Jolt's definitions.
+
+A system library described by a pkg-config module is resolved on the
+worker by Jolt's pkg-config, from the worker's `PKG_CONFIG_PATH` and its
+toolchain's directories. Its version, flags and files must be those your
+machine found, or the job fails with a fingerprint mismatch that names
+them.
+
+For a job of a build that exports a Nix environment, the worker uses the
+environment's `PATH` and `PKG_CONFIG_PATH` instead of its own (see below).
+
+A job whose rule grants it the
+[network capability](rules/writing-rules.md#capabilities) runs like any
+other job, with the worker's network: it resolves host names with the
+worker's `/etc/resolv.conf` and trusts the worker's certificates. Give
+workers the network access such jobs need.
+
+## Nix
+
+A worker with a store at `/nix/store` and `nix-store` on its `PATH` has Nix,
+and takes the jobs of builds whose `jolt.workspace` names a Nix shell (see
+[Building in a Nix shell](remote-builds.md#building-in-a-nix-shell)). The
+first time it gets a job of such an environment, it realises the store
+paths of the environment's closure that its store doesn't hold, with
+`nix-store --realise`, and logs a line such as:
+
+```text
+worker w1 prepared the Nix environment 3f2a…: realised 12 store paths (845201408 bytes) of 214
+```
+
+It doesn't prepare that environment again while it keeps its store paths:
+later jobs, of the same build or of later ones, start at once. A worker
+without Nix, which includes every Windows worker, never gets such jobs.
+
+A job whose description says its toolchain is the environment's Nix
+toolchain (`nix_toolchain`) comes to a worker with Nix whether or not the
+worker offers a toolchain of that identity: the worker finds the
+environment's gcc or clang on the environment's `PATH`, identifies it from
+the environment, and never uses one of its own. If its identity isn't the
+job's, the job fails at staging, with an error naming the job, both
+identities and the environment.
+
+Two settings of `worker.conf` are about Nix:
+
+```text
+worker {
+  ...
+  nix_caches     = ["https://nixcache.example"]
+  nix_store_size = 50 GiB
+}
+```
+
+- `nix_caches` are the Nix binary caches it realises store paths from:
+  `https://` urls, or `file:///<dir>` for a cache on the worker's own file
+  system. They replace the substituters of the machine's Nix configuration. With a
+  multi-user Nix, the daemon accepts them only from a trusted user or when
+  they are among its `trusted-substituters`, and their signing keys must be
+  among its `trusted-public-keys`: the worker passes the caches, not their
+  keys, so list the keys in the Nix configuration (`nix.conf`, or
+  `NIX_CONFIG` in the worker's environment). Without the setting, the
+  substituters of the Nix configuration are used.
+- `nix_store_size` is the most NAR size of store paths it keeps rooted: by
+  default 10% of the file system that holds `/nix/store`, at most 100 GiB.
+
+The worker keeps the store paths it prepared as garbage-collector roots of
+its own, symbolic links in `<cache_dir>/worker/nix-roots`, so that Nix
+doesn't collect them. Over `nix_store_size`, it removes the roots of the
+least recently used store paths and has Nix delete those no other root
+keeps, but never one that a job staging or running on it needs. It reports
+what it roots to the scheduler, which prefers workers that already hold a
+job's store paths.
+
+A worker that can't realise a store path, because its binary caches don't
+have it, logs the store path and Nix's error and hands the job back; the
+scheduler sends it no more jobs of that environment until it registers
+again. The job doesn't count as a return to ready.

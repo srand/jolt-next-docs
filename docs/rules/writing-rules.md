@@ -21,6 +21,12 @@ A rule `rule proto.cxx { ... }` in `rules/proto.rules` is used by tasks as
 `use rule.proto.cxx`. Rule names may be dotted. A workspace rule may not
 have the name of a builtin rule.
 
+The same files define host programs (`host`, see
+[Tools and host programs](tools-and-hosts.md)), system libraries
+(`syslib`, see [System libraries](../guide/system-libraries.md)) and
+toolchains (`toolchain`, see
+[Named toolchains](../guide/configurations.md#named-toolchains)).
+
 ## A first rule
 
 This rule generates a C++ header from a template with a Python script, and
@@ -108,6 +114,14 @@ A `job` block declares one job:
 - An output that ends with `/`, such as `"sdk/"`, is a directory: every
   file the command writes below it is part of the artifact. It must exist
   after the command (it may be empty), and other jobs read it as one path.
+- A symbolic link among the outputs is kept as a link, never followed:
+  the artifact holds its path and target, and every place the artifact is
+  put (`.jolt/out`, a dependent job's sandbox, the shared cache) gets the
+  same link. Its target must be relative and name a file or directory of
+  the same artifact; a link to a directory is fine. A link whose target is
+  absolute (`/bin/busybox`), leads outside the artifact (`../../busybox`)
+  or names nothing in it, including a cycle of links, fails the job with
+  an error naming the job, the link and its target.
 - Jolt creates the parent directory of each declared output before the
   command starts; the command creates an output directory itself.
 
@@ -116,7 +130,49 @@ A `job` block declares one job:
 
 The job runs in a [sandbox](sandbox.md): it can read only its inputs, the
 dependency artifacts and tools its rule reads, its toolchain and its host
-programs; it can write only its own directories; and it has no network.
+programs; it can write only its own directories; and it has no network,
+unless its rule grants it the [network capability](#capabilities).
+
+### Capabilities
+
+A **capability** is a permission beyond the sandbox that a rule grants its
+jobs. The only one is `caps.network`: the job uses the network of the
+machine that runs it instead of the sandbox's private loopback. A rule
+grants it with `use caps.network` in its body, like `use host.<name>`, and
+every job the rule declares gets it:
+
+```jolt
+rule fetch.npm {
+  use host.npm
+  use caps.network
+  job {
+    outputs = ["node_modules/"]
+    run     = ["${host.npm}", "ci"]
+  }
+}
+```
+
+A task grants a capability to the jobs of one rule it uses, builtin rules
+included, in that rule's use block; its other rules don't get it:
+
+```jolt
+task app.image {
+  use rule.oci.build {
+    use caps.network
+  }
+}
+```
+
+`use caps.<name>` belongs in a rule or a use block only: in a task body, a
+component, a class or a preset it is an error. A capability other than
+`caps.network` is an error that lists the capabilities there are.
+
+The names of a job's capabilities are part of its fingerprint, so granting
+or removing one runs the job again. What the network serves isn't: a job
+with network access is cached and shared like any other, so keep its
+result reproducible yourself, for example by pinning versions or checking
+checksums in its command. See [The sandbox](sandbox.md#network) for what
+such a job can reach and read.
 
 ### for each
 

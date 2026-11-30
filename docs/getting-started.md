@@ -212,8 +212,11 @@ hello  (hello/jolt.build line 2)
 Parameters
   none
 
-Instance  hello@linux-amd64-gcc
-Configuration  linux-amd64-gcc
+Instance
+  hello@linux-amd64-gcc
+
+Configuration
+  linux-amd64-gcc
 
 Dependencies
   greet@linux-amd64-gcc

@@ -1,7 +1,7 @@
 # Builtin rules
 
 Every param of a builtin rule is prefixed with its family: `cxx.`,
-`cmake.` or `http.`. A task sets params by their full names; inside a
+`cmake.`, `meson.`, `http.`, `googletest.` or `oci.`. A task sets params by their full names; inside a
 `use rule.<name> { ... }` block the prefix may be left out
 (`sources` for `cxx.sources`). See
 [How values reach rules](../language/data-flow.md).
@@ -95,6 +95,39 @@ the `cmake.install` job:
 | `shared` | `files`: `lib<name>.so` for each of `cmake.libs`, copied to the top of the artifact; `runtime`: those of its shared dependencies | `cmake.shared = true` |
 | `bin` | `program`: `install/bin/<first of cmake.programs>`; `programs`: a map from each name to `install/bin/<name>`; `files`: each `install/bin/<name>` | `cmake.programs` isn't empty |
 
+## rule.meson
+
+Builds and installs a Meson project. Guide:
+[Meson projects](../guide/meson.md). `meson.opaque` chooses the jobs:
+
+- `false` (the default): a `meson.configure` job, a `meson.import` job,
+  one `meson.edge` job per edge of the project's Ninja graph that the
+  build needs, and a `meson.install` job.
+- `true`: one opaque `meson` job that configures, builds and installs.
+
+| Param | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `meson.opaque` | `bool` | `false` | One job per Ninja edge (`false`), or one opaque `meson` job (`true`). |
+| `meson.srcdir` | `path` | `"."` (the recipe's directory) | The directory with the top-level `meson.build`: in the workspace, or in a direct dependency's artifact. |
+| `meson.options` | `list<string>` | `[]` | Meson options, `NAME=VALUE`, passed as `-D<entry>`; one that names a setting of the rule replaces it. |
+| `meson.buildtype` | `string` in `plain`, `debug`, `debugoptimized`, `release`, `minsize` | `release` | Meson's `buildtype`. |
+| `meson.targets` | `list<string>` | `[]` (the default targets) | The targets to build. |
+| `meson.shared` | `bool` | `false` | `default_library=shared` or `static`, and whether `meson.libs` are shared libraries. |
+| `meson.libs` | `list<string>` | `[]` | The libraries the project installs, by `-l` name. |
+| `meson.programs` | `list<string>` | `[]` | The programs the project installs in `bin`. |
+| `meson.hosts` | `list<string>` | `[]` | Host programs, by name, that the project's custom targets and generators may run. |
+
+With `meson.opaque = true`, the `meson` job asks for 4 CPUs
+(`resources meson { cpus = ... }` in the task changes that).
+
+| Artifact | Fields | When |
+| --- | --- | --- |
+| `meson` | `prefix`: `install/` | always; transitive |
+| `headers` | `incpaths`: `install/include/`; `defines = []` | always; transitive |
+| `archive` | `files`: `install/lib/lib<name>.a` for each of `meson.libs`, in order; `libs = []` | `meson.shared = false`; transitive |
+| `shared` | `files`: `lib<name>.so` for each of `meson.libs`, copied to the top of the artifact; `runtime`: those of its shared dependencies | `meson.shared = true` |
+| `bin` | `program`: `install/bin/<first of meson.programs>`; `programs`: a map from each name to `install/bin/<name>`; `files`: each `install/bin/<name>` | `meson.programs` isn't empty |
+
 ## rule.http.get and rule.http.post
 
 Download one file with one `http` job, check its SHA-256 and optionally
@@ -115,6 +148,111 @@ unpack it. Guide: [Downloads](../guide/downloads.md).
 | --- | --- | --- |
 | `download` | with `http.extract = true`: `dir = tree/`; with `false`: `dir = file/`, `file = file/<filename>` | no |
 
+## rule.googletest.run
+
+Runs the googletest program of each task in the task's `requires` whose
+`bin` artifact has a `program` (`rule.cxx.executable` sets it); required
+tasks without one, such as libraries, aren't run. Requiring no task with a
+program is an error naming the task. Guide:
+[googletest programs](../guide/googletest.md).
+
+| Param | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `googletest.filter` | `string` | `"*"` | `--gtest_filter`: the tests to run. |
+| `googletest.repeat` | `int`, at least 1 | `1` | `--gtest_repeat`. |
+| `googletest.shuffle` | `bool` | `false` | `--gtest_shuffle`. |
+| `googletest.seed` | `int`, 0 to 99999 | `0` | `--gtest_random_seed`. |
+| `googletest.brief` | `bool` | `false` | `--gtest_brief`. |
+| `googletest.disabled` | `bool` | `false` | `--gtest_also_run_disabled_tests`. |
+| `googletest.fail_fast` | `bool` | `false` | `--gtest_fail_fast`. |
+| `googletest.parallel` | `bool` | `false` | Each test suite in a job of its own (`true`), or each program in one job (`false`). |
+| `googletest.hosts` | `list<string>` | `[]` | Host programs, by name, that the programs may run. |
+
+With `googletest.parallel = false`, each program runs in one
+`googletest.run` job. With `true`, a `googletest.list` job lists the
+program's test cases (`--gtest_list_tests`, with `googletest.filter` and
+`googletest.disabled`) and creates one `googletest.suite` job per test suite
+with at least one listed test case, named `<task of the program> <Suite>`,
+which runs the program once with `--gtest_filter` set to exactly the
+suite's listed test cases (`Suite.Name`, joined with `:`); a test case
+whose suite or name starts with `DISABLED_` is listed only with
+`googletest.disabled = true`. A `googletest.report` job merges their
+reports, with a test count equal to the number of listed test cases. `googletest.shuffle`, a
+`googletest.seed` other than 0 and `googletest.fail_fast` are errors with
+`googletest.parallel = true`. Each of these jobs needs 1 CPU by default
+(`resources googletest.suite { ... }` in the task changes that). Every job
+that runs a program (`googletest.run`, `googletest.list` and
+`googletest.suite`) may use the host programs of `googletest.hosts`, which
+must be defined in the task's workspace.
+
+The params can't be set on the command line directly: a task declares a
+param of its own and forwards it, as `use rule.googletest.run { filter =
+filter }`.
+
+| Artifact | Fields | Produced by |
+| --- | --- | --- |
+| `report` | `files` (`list<path>`): one JUnit XML report per program, `<task of the program>.xml` | `googletest.run`, or `googletest.report` with `googletest.parallel = true` |
+
+## rule.oci.pull
+
+Fetches an image pinned by its digest with one `oci.pull` job, which
+Jolt runs itself, without a command or sandbox, and publishes it as an OCI
+image archive. Guide: [Container images](../guide/containers.md).
+
+| Param | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `oci.image` | `string` | required | The repository with its registry: `<registry>/<repository>`, such as `docker.io/library/busybox`. |
+| `oci.digest` | `string` | required | The digest of the image manifest or index: `sha256:` and 64 lower-case hex characters. |
+| `oci.name` | `string` | `""`, which is `oci.image` | The name Dockerfiles of other tasks use in `FROM`, such as `busybox:1.36`. |
+| `oci.platform` | `string` | `""`, which is the configuration's `<os>/<arch>` | The platform picked from an index: `<os>/<arch>[/<variant>]`. |
+
+| Artifact | Fields | Transitive |
+| --- | --- | --- |
+| `image` | `archive`: `[<task>.oci.tar]`; `digest`: `[<task>.digest]`, a file holding the digest of the image manifest; `name`; `platform` | no |
+
+The fingerprint covers `oci.image`, `oci.digest` and
+`oci.platform`, not `oci.name`.
+
+## rule.oci.build
+
+Assembles an image from a Dockerfile, without a container runtime: one
+`oci.build` job per stage the target stage needs, which Jolt runs itself.
+`RUN` isn't supported. Guide: [Container images](../guide/containers.md).
+
+| Param | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `oci.source` | `string` | `"Dockerfile"` | The Dockerfile's path, relative to the recipe, or its text if it has a newline. |
+| `oci.context` | `path` | `"."` | The directory `COPY` and `ADD` read. |
+| `oci.buildargs` | `map<string, string>` | `{}` | Values of the Dockerfile's `ARG`s. |
+| `oci.labels` | `map<string, string>` | `{}` | Labels added to the image's configuration. |
+| `oci.annotations` | `map<string, string>` | `{}` | Annotations added to the image's manifest. |
+| `oci.target` | `string` | `""`, the last stage | The stage to build. |
+| `oci.platform` | `string` | `""`, which is the configuration's `<os>/<arch>` | The image's platform. |
+| `oci.tags` | `list<string>` | `[]`, which is `[<task name>]` | The image's tags; an empty list set by the task is an error. |
+| `oci.compression` | `string` in `none`, `gz`, `bz2`, `xz` | `"none"` | `gz` writes `<task>.oci.tar.gz`; `bz2` and `xz` aren't supported yet. |
+| `oci.extract` | `bool` | `false` | Publish the root file system `rootfs/` instead of an archive. |
+
+| Artifact | Fields | Transitive |
+| --- | --- | --- |
+| `image` | `archive`: `[<task>.oci.tar]` (or `.oci.tar.gz`), or with `oci.extract`, `rootfs`: `[rootfs/]`; `digest`: `[<task>.digest]`; `tags`; `platform` | no |
+
+## rule.oci.push
+
+Uploads the image of each `image` artifact of the task's `requires` with
+one `oci.push` job per image, which Jolt runs itself. A push job is
+never looked up in a cache and publishes nothing: it runs in every build
+that requests the task. Requiring no task with an image artifact is an
+error naming the task. Guide: [Container images](../guide/containers.md).
+
+| Param | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `oci.refs` | `list<string>` | `[]`, which is the tags of each image | The references to push to: `<registry>/<repository>:<tag>`. |
+
+Credentials come from the registry's `auths` entry (`auth` or
+`identitytoken`) in `$DOCKER_CONFIG/config.json`, or else
+`~/.docker/config.json`; credential helpers aren't run. It exports no
+artifact.
+
 ## Builtin host programs
 
 | Name | Definition |
@@ -122,6 +260,7 @@ unpack it. Guide: [Downloads](../guide/downloads.md).
 | `cmake` | `host cmake { dirs = ["../share/cmake-*"] }` |
 | `ninja` | `host ninja` |
 | `make` | `host make` |
+| `meson` | `host meson { dirs = ["../lib/python*"] }`; its jobs may also read and run the interpreter its `#!` line names, with that interpreter's `lib/<name>*` directories |
 
 ## Artifacts any task can export
 

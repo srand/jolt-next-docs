@@ -103,7 +103,8 @@ it is set, and asks for `cmake.opaque = true`.
 
 The import job fails, naming the edge and the problem, for an edge that
 names an absolute path outside the source and build directories, the
-toolchain and its host programs (such as `/opt/tools/data.txt`); an edge
+dependencies' installed trees, the toolchain and its host programs (such
+as `/opt/tools/data.txt`); an edge
 with an output outside the build directory; an edge with `dyndep`, which
 isn't supported yet (C++20 modules use it); and a `build.ninja` it can't
 parse. Phony edges aren't jobs, and CMake's rerun edge isn't imported.
@@ -158,6 +159,29 @@ If the project calls `find_package(ZLIB CONFIG REQUIRED)`, it finds the
 package `zlib` installed. Configure waits for its dependencies' `cmake`
 artifacts, and nothing else of theirs.
 
+With one job per edge, the configure job sees its dependencies' installed
+trees at fixed paths, the same on every machine
+(`/jolt/deps/<config>/<task>/cmake/install/`). An `-I` or `-L` into one of
+them in an edge, as `find_package` gives, makes that edge read the
+dependency's artifact: the edge job waits for the job that installs it,
+and its fingerprint covers that job's fingerprint rather than where a
+machine staged it, so the edge hits the cache on every machine.
+
+### pkg-config
+
+`pkg_check_modules(ZLIB REQUIRED zlib)` finds the pkg-config files that the
+task's `rule.cmake` and `rule.meson` dependencies installed, through Jolt's
+own pkg-config, which every job that runs the project's commands (the
+opaque job, the configure job and the imported jobs) finds first on its
+`PATH`; the machine's `pkg-config` is never run and needn't be installed.
+`ZLIB_INCLUDE_DIRS` then names the staged dependency's `install/include`
+(`/jolt/deps/<config>/zlib/cmake/install/include` with one job per edge).
+It searches the dependencies' files, in dependency order, then the modules
+of the [system libraries](system-libraries.md#libraries-described-by-pkg-config)
+the task requires, and nothing of the machine. See
+[Meson projects](meson.md#pkg-config) for how it relocates `prefix`,
+resolves `Requires` and which options it answers.
+
 ## Custom commands
 
 Commands run in the sandbox with the toolchain, `cmake`, the generator's
@@ -187,7 +211,9 @@ Every job runs in the sandbox like any job:
 - A project that downloads during configure or build (`FetchContent`,
   `ExternalProject`) fails, naming the host it tried to reach. Download
   the sources with [rule.http.get](downloads.md) and build them from
-  there.
+  there, or grant the rule's jobs the network with
+  `use rule.cmake { use caps.network }`
+  ([capabilities](../rules/writing-rules.md#capabilities)).
 - A project that writes into its source directory fails, naming the path.
 - A project may find libraries in the toolchain's default library
   directories; only the [system libraries](system-libraries.md) the task
@@ -205,4 +231,4 @@ Every job runs in the sandbox like any job:
 | Resources | One command per edge job | `resources cmake { cpus = ... }`, 4 CPUs by default |
 | Good for | Most projects, and large projects you work on | Projects whose Ninja graph doesn't import |
 
-Next: [Downloads](downloads.md).
+Next: [Meson projects](meson.md).

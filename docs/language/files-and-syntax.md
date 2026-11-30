@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `jolt.workspace` | The workspace root, exactly one | One `workspace` block and any number of `config` blocks. See [jolt.workspace](../reference/workspace.md). |
 | `jolt.build` | Any directory, at most one per directory | `task`, `component` and `preset` blocks. These files are the **recipes**. |
-| `*.rules` | The workspace's rules directory | `rule`, `host` and `syslib` definitions. See [Writing rules](../rules/writing-rules.md). |
+| `*.rules` | The workspace's rules directory | `rule`, `host`, `syslib` and `toolchain` definitions. See [Writing rules](../rules/writing-rules.md) and [Named toolchains](../guide/configurations.md#named-toolchains). |
 | `*.classes` | The workspace's rules directory | `class` definitions. See [Classes and components](classes.md). |
 
 The rules directory is named by `rules` in the `workspace` block:
@@ -36,7 +36,10 @@ named exactly `jolt.build`. It skips:
   `.`;
 - directories listed in `exclude` in the `workspace` block;
 - a subdirectory that has its own `jolt.workspace` (it is another
-  workspace);
+  workspace), unless `include` in the `workspace` block lists it: then it
+  is walked from its root with its own `exclude` list, and its recipes
+  see its own rules directory (see
+  [Including another workspace](../reference/workspace.md#including-another-workspace));
 - symbolic links to directories, and a `jolt.build` that is a symbolic
   link.
 
@@ -142,7 +145,7 @@ The rules are few:
   ends the run, and the next run is aligned on its own.
 - Everything else has single spaces between its parts:
   `use rule.cxx.library`, `param debug: bool = false`,
-  `tool protoc = task protoc [config = exec]`, `for each p in protos {`,
+  `tool protoc = task protoc@exec`, `for each p in protos {`,
   `case "linux", "macos" {`.
 - In expressions, binary operators (`+`, `==`, `!=`, `&&`, `||`, `in`) and
   the `?` and `:` of a condition have a space on each side, and `!` has

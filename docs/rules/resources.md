@@ -72,7 +72,16 @@ CPUs for its `cmake` job; a task gives it more with
 - **CPU limit.** A machine has a CPU limit, by default its number of
   logical CPUs, shared by every Jolt build and worker on it. A job that
   runs a command starts only when its `cpus` are free. Jobs that only
-  parse, evaluate, look up or fetch don't count.
+  parse, evaluate, look up or fetch don't count. Every Jolt process of the
+  machine, of every user, counts the limit in one place, whatever its
+  `TMPDIR`: `/tmp/jolt-cpu-slots` on Linux and macOS,
+  `%ProgramData%\jolt\cpu-slots` on Windows. The machine's logical CPUs
+  count, not those of a process's CPU affinity (`taskset`). The first
+  process records its limit there and every process uses the recorded
+  one; a process configured with another limit (`cpus` in `worker.conf`)
+  prints a warning naming both. A process that starts while no job holds
+  a CPU records its own limit, so a changed setting takes effect once the
+  machine is idle.
 - **Memory.** No new job starts while the machine's available memory is
   below a threshold (by default 10% of its RAM). A job that declares
   `memory` starts only when it fits beside the memory declared by the jobs

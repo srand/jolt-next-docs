@@ -120,8 +120,9 @@ A `requires` entry can do more than name a task:
 | --- | --- |
 | `net` | The task `net`, with its defaults, in this task's configuration. |
 | `net { debug = true }` | `net` with parameters bound. |
-| `firmware [config = cortex-m4-gcc]` | `firmware`, built in another configuration. |
-| `codegen [config = exec]` | Built for the execution platform of the jobs that use it, such as a generator that runs during a cross build. |
+| `firmware@cortex-m4-gcc` | `firmware`, built in another configuration. |
+| `firmware@cortex-m4-gcc { debug = true }` | In another configuration, with parameters bound after it. |
+| `codegen@exec` | Built for the execution platform of the jobs that use it, such as a generator that runs during a cross build. |
 | `private zlib` | Visible to this task, but not passed on to the tasks that require this one. |
 | `syslib.openssl` | A library installed on the machine. See [System libraries](../guide/system-libraries.md). |
 
@@ -135,17 +136,67 @@ task net {
 # The board image: firmware for the microcontroller, and the companion
 # program for the configuration the image is built in.
 task image {
-  requires = [firmware [config = cortex-m4-gcc], companion]
+  requires = [firmware@cortex-m4-gcc, companion]
 }
 ```
 
 A dependency is built in the configuration of the task that requires it
 unless its entry switches it. `jolt build image@linux-amd64-gcc` builds
-`companion@linux-amd64-gcc` and `firmware@cortex-m4-gcc`.
+`companion@linux-amd64-gcc` and `firmware@cortex-m4-gcc`. `exec` is
+reserved for the execution platform and can't name a configuration.
+
+A task can pin its configuration with `use config.<name>` in its body. Its
+instances are then always built in that configuration: `jolt build test`
+builds it there without `@`, and so does a task of another configuration
+that requires it.
+
+```jolt
+task test {
+  use config.py-env
+  use rule.googletest.run
+  requires = [app.tests]
+}
+```
+
+Requesting it with `@` and another configuration, or a `requires` entry
+that names another configuration for it, is an error naming the task and
+both configurations. A task has at most one `use config` line, and a
+component, class or preset can't have one.
 
 Requiring a task that doesn't exist is an error naming the task and the
 location of the entry. A task instance that requires itself, directly or
 through others, is an error naming every task instance in the cycle.
+
+## Jobs that run on your machine: local
+
+`local = true` keeps a task's jobs on your machine in a
+[remote build](../remote-builds.md), for jobs that need what only it has,
+such as a push with your registry credentials:
+
+```jolt
+task app.push {
+  local    = true
+  requires = [app.image]
+  use rule.docker.push
+}
+```
+
+`jolt build --remote app.push` runs every job of `app.push` on your machine
+and never sends one to the scheduler; the jobs of `app.image` run on the
+cluster as usual. A local job uses your machine's own toolchain, found and
+identified as in a local build, not the one the scheduler chose for the
+cluster; without it, the job fails as in a local build. A cluster job that
+reads a local job's artifact is sent only once that artifact has been
+uploaded to the shared cache, and fails, naming the local job, the artifact
+and why, if the upload fails, for example with a developer's read-only
+token. Without `--remote`, `local` changes nothing. It is `false`
+by default and set as `requires` is: in a task body, also in a `switch`
+case, by a class's task block or a component's `task <name> { ... }` block
+for the tasks they generate, and inherited by a derived task from its base
+task, which can set it back with `local = false`. It is not part of any
+fingerprint: the jobs hit the same cache entries whether the task is local
+or not. A value that isn't a bool, such as `local = "yes"`, is an error
+naming `local`, the value and its location.
 
 ## Environment variables
 

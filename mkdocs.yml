@@ -10,6 +10,8 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
+exclude_docs: |
+  superpowers/
 nav:
   - Introduction: index.md
   - Getting started: getting-started.md
@@ -37,9 +39,15 @@ nav:
       - System libraries: guide/system-libraries.md
       - Configurations and toolchains: guide/configurations.md
       - CMake projects: guide/cmake.md
+      - Meson projects: guide/meson.md
       - Downloads: guide/downloads.md
+      - Container images: guide/containers.md
+      - googletest programs: guide/googletest.md
       - Common recipes: guide/recipes.md
   - Caching and fingerprints: caching.md
+  - The shared cache: shared-cache.md
+  - Remote builds: remote-builds.md
+  - Running workers: workers.md
   - Editor support: editor.md
   - Reference:
       - Builtin rules: reference/builtin-rules.md

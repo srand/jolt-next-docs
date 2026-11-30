@@ -28,8 +28,8 @@ task net {
 ```
 
 - Every param of a builtin rule is prefixed with its family: `cxx.` for the
-  C/C++ rules, `cmake.` for the CMake rules and `http.` for the download
-  rules. Rules of different families used by one task never share a value
+  C/C++ rules, `cmake.` for the CMake rules, `http.` for the download
+  rules and `googletest.` for the googletest rule. Rules of different families used by one task never share a value
   by accident.
 - A param with a default may be left out. A param without one must be set:
   leaving it out is an error naming the rule, the param and the task.

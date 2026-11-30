@@ -45,6 +45,15 @@ address or host it tried to reach. A CMake project that downloads with
 `FetchContent` during its build fails this way; download sources with
 [rule.http.get](../guide/downloads.md) instead.
 
+A job whose rule grants it the [network capability](writing-rules.md#capabilities),
+`use caps.network`, uses the network of the machine that runs it instead,
+on your machine or on a [worker](../workers.md): it can resolve host names
+and connect to any address. On Linux it can also read what name resolution
+and TLS trust need: `/etc/resolv.conf`, `/etc/hosts` (the machine's, not
+the one with only `localhost`), `/etc/nsswitch.conf`, `/etc/ssl/certs`,
+and the files their symbolic links name. Everything else in this page
+applies to it unchanged.
+
 ## Environment
 
 A job's environment holds only:
@@ -74,7 +83,8 @@ On Linux, a job also gets:
   `/etc/passwd` and `/etc/group`. Your own user name never appears in the
   job or its fingerprint;
 - `/tmp` and `/var/tmp` as its private temp directory;
-- an `/etc/hosts` with only `localhost`.
+- an `/etc/hosts` with only `localhost`, unless it has the network
+  capability (above).
 
 None of this is part of a job's fingerprint.
 
