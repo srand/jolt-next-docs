@@ -108,11 +108,22 @@ See [Types and values](../language/types.md).
 ## Operators
 
 From tightest: indexing `xs[i]` and `m[k]`, member access `a.b` and calls
-`f(...)` (left to right); `!`; `+`; `in`; `==`, `!=`; `&&`; `||`;
-`cond ? a : b`. Parentheses group.
+`f(...)` (left to right); `!`; the path operator `/` (left to right); `+`;
+`in`; `==`, `!=`; `&&`; `||`; `cond ? a : b`. Parentheses group.
 
-> TODO(docs): DSL-003 only fixes that indexing binds tightest. The order
-> of the other operators is the parser's (src/dsl/parser.cpp), not a
+`p / s` is the path below the path `p` that the string `s` names: `s` is
+relative and `/`-separated, and may hold several parts, so
+`p / "a" / "b"` is `p / "a/b"`. A path into a dependency's artifact or a
+job's output stays one; a workspace path stays a workspace path. `s` that
+is absolute, empty, or has an empty or `..` part, a right side that isn't
+a string, and a left side that isn't a path are evaluation errors at the
+`/`. The path needn't exist when the recipe is evaluated: a job whose input
+doesn't exist fails. `jolt fmt` writes one space on each side. See
+[Types and values](../language/types.md#the-path-operator).
+
+> TODO(docs): DSL-003 fixes that indexing binds tightest and DSL-002 that
+> `/` binds tighter than `+`, the comparisons and the logical operators.
+> The order of the others is the parser's (src/dsl/parser.cpp), not a
 > requirement's.
 
 ## Built-in functions

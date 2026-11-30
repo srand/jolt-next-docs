@@ -38,6 +38,7 @@ or quoted strings: `{ LEVEL = "2" }`, `{ "Accept" = "application/zip" }`.
 
 | Operator | Meaning |
 | --- | --- |
+| `p / s` | The path below the path `p` that the relative string `s` names, as `src.dir / "c"`; binds tighter than `+`. See [the path operator](types.md#the-path-operator). |
 | `a + b` | Concatenation of two lists. |
 | `x in xs` | `true` if the list `xs` holds `x`. |
 | `a == b`, `a != b` | Equality of two values of one type. |

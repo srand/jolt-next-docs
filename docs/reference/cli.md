@@ -43,7 +43,7 @@ given, and what they require.
 | `-k`, `--keep-going` | After a job fails, keep building every job that doesn't depend on a failed one. By default, the build stops scheduling: running jobs finish, the rest is cancelled. |
 | `-f`, `--force` | Run the jobs of the requested task instances again, whatever the cache holds. Dependencies aren't forced; forced artifacts are never published to the shared cache. |
 | `-s <text>`, `--salt <text>` | Mix the text into every job's fingerprint. Builds with the same salt share artifacts; others don't. An empty salt is an error. |
-| `-j <n>`, `--jobs <n>` | Use at most `n` CPUs for this build's jobs that run commands on this machine, counted as for the machine's CPU limit: a job takes its `cpus`. A job that declares more than `n` gets `n`, and `${cpus}` gives `n`. The machine's CPU limit, shared by every build and worker on it, still applies. Without `-j`, only the CPU limit applies. `n` is at least `1`; `0`, a negative number or a non-number is an error (exit code `2`). With `--remote`, jobs sent to the cluster don't count. `-j` doesn't change any fingerprint. `-j` overrides a jobserver: with it, neither `--jobserver` nor `MAKEFLAGS`'s jobserver is used or passed into jobs. |
+| `-j <n>`, `--jobs <n>` | Use at most `n` CPUs for this build's jobs that run commands on this machine, counted as for the machine's CPU limit: a job takes its `cpus`. A job that declares more than `n` gets `n`, and `${cpus}` gives `n`. The machine's CPU limit, shared by every build and worker on it, still applies. Without `-j`, only the CPU limit applies. `n` is at least `1`; `0`, a negative number or a non-number is an error (exit code `2`). With `--remote`, jobs sent to the cluster don't count. Hashing files for the [workspace index](../caching.md#the-workspace-index) counts too, one CPU per hashing thread, but never waits: it always hashes on at least one thread. `-j` doesn't change any fingerprint. `-j` overrides a jobserver: with it, neither `--jobserver` nor `MAKEFLAGS`'s jobserver is used or passed into jobs. |
 | `--jobserver <path>` | Take job slots from an external jobserver, as GNU make and ninja do: `<path>` is a FIFO, or a character device that behaves like one (such as `/dev/steve`), holding one byte per free slot. Jolt has one implicit slot of its own, which one running job uses; every other job that runs a command takes one slot per CPU it needs (its `cpus`) and gives them back when it ends. A job that can't get all its slots runs once no other job of the build runs, on those it holds, and `${cpus}` gives their number. The machine's CPU limit still applies. Jobs get `MAKEFLAGS=--jobserver-auth=fifo:<path>` and can read and write `<path>`, so `make` inside them takes slots from the same pool; neither changes a fingerprint. Without `--jobserver`, Jolt uses the jobserver of `MAKEFLAGS`'s `--jobserver-auth=fifo:<path>`, so a build started by `make` shares its slots; the older `--jobserver-auth=<r>,<w>` form, or a jobserver that can't be opened, is ignored with a warning. A path that doesn't exist or isn't a FIFO or character device is an error (exit code `2`). Every slot is given back before Jolt exits, also on Ctrl-C. |
 | `-v`, `-vv` | More output, see below. |
 | `--remote` | Run the jobs that execute on the build cluster of the scheduler that `jolt.workspace` names, see below. |
@@ -59,7 +59,11 @@ What it prints:
   On a terminal, a status line at the bottom counts succeeded, cached,
   running, waiting and failed jobs.
 - **Verbose** (`-v`): also a line for each job that discovers, parses,
-  instantiates, looks up (ending in `: hit` or `: miss`) or fetches.
+  instantiates, looks up (ending in `: hit` or `: miss`) or fetches, and,
+  when the build starts, the scheduler, shared cache and `ca` it uses, each
+  with the file that set it, `jolt.workspace` or your
+  [`client.conf`](workspace.md#clientconf-your-own-cluster), such as
+  `cache https://10.200.0.100:9190 from /home/me/.config/jolt/client.conf`.
 - **Debug** (`-vv`): also each lookup's fingerprint and result, and for
   each job about to run, its complete command, environment, working
   directory and the paths its sandbox allows.
@@ -177,7 +181,7 @@ Parameters
 
 | Option | Meaning |
 | --- | --- |
-| `-v` | Also list each job the task instance declares, by kind and name. |
+| `-v` | Also list each job the task instance declares, by kind and name, and, under `Cluster`, the scheduler, shared cache and `ca` the build uses, each with the file that set it: `jolt.workspace` or your [`client.conf`](workspace.md#clientconf-your-own-cluster). |
 | `-vv` | Also, for each job: inputs, outputs, command with placeholders, fingerprint, whether the local cache holds it, and every influence as fingerprinted. |
 | `-s <text>`, `--salt <text>` | Show fingerprints as `jolt build --salt <text>` would. Implies `-vv`. |
 | `--json` | Print one JSON document with everything `-vv` shows, the rule params with their origins, the per-file values, or the definitions (schema: `requirements/contracts/inspect.schema.json` in the Jolt repository). |
@@ -447,3 +451,4 @@ an error saying to run `chmod 600` on it.
 | `.jolt/log/latest` | The `<id>` of the newest build. The 10 newest are kept. |
 | `~/.cache/jolt` (Linux, or `$XDG_CACHE_HOME/jolt`), `~/Library/Caches/jolt` (macOS), `%LOCALAPPDATA%\jolt` (Windows) | The local cache. |
 | `~/.config/jolt/token` (Linux and macOS, or `$XDG_CONFIG_HOME/jolt/token`), `%APPDATA%\jolt\token` (Windows) | The token `jolt login` stores, mode 0600. |
+| `~/.config/jolt/client.conf` (Linux and macOS, or `$XDG_CONFIG_HOME/jolt/client.conf`), `%APPDATA%\jolt\client.conf` (Windows) | Read, never written: your own scheduler, shared cache and `ca` for every workspace; see [client.conf](workspace.md#clientconf-your-own-cluster). |

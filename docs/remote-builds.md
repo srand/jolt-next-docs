@@ -25,6 +25,11 @@ workspace {
 }
 ```
 
+To use your own cluster instead, such as a test scheduler and shared cache,
+in every checkout, write `ca`, `cache` and `scheduler` in your
+[`client.conf`](reference/workspace.md#clientconf-your-own-cluster),
+`~/.config/jolt/client.conf`; each one it sets replaces the workspace's.
+
 Your token must be valid on both servers; the operator imports it on the
 second one with `jolt token import`. Store it once with `jolt login`, or set
 `JOLT_TOKEN`.
@@ -164,8 +169,11 @@ those that had are cache hits now. An unreachable scheduler is tried again
 
 `jolt build --remote` exits with code 2, without starting the build, when:
 
-- `jolt.workspace` has no scheduler: `--remote needs a scheduler in
-  jolt.workspace`, or no shared cache;
+- neither `jolt.workspace` nor your `client.conf` names a scheduler:
+  `--remote needs a scheduler in jolt.workspace`, or a shared cache;
+- your `client.conf` holds anything but `ca`, `cache` and `scheduler`, a
+  `url` that isn't `https://`, or a `ca` that doesn't exist or holds no PEM
+  certificate;
 - no token is configured, or the token file can be read or written by
   others (run `chmod 600` on it);
 - the scheduler refuses the build: a priority the token doesn't allow (the

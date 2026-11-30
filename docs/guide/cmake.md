@@ -68,6 +68,36 @@ Configure passes these cache entries, in order: `CMAKE_BUILD_TYPE`;
 generator's program; deterministic archive commands;
 `CMAKE_PLATFORM_NO_VERSIONED_SONAME=ON`; and then your `cmake.options`.
 
+A project whose `CMakeLists.txt` isn't at the top of a download names its
+directory with the [path operator](../language/types.md#the-path-operator):
+`cmake.srcdir = blake3_src.download.dir / "c"`.
+
+### Directories of the install tree
+
+`rule.cmake` provides `install`, the job's `install/` directory, as a
+[result](../language/data-flow.md). With the path operator, a task reaches
+any directory of its installed tree, for example an include directory that
+isn't `install/include` itself:
+
+```jolt
+task eigen {
+  r = use rule.cmake
+  export headers { incpaths = [r.install / "include/eigen3"] }
+}
+
+task app {
+  use rule.cxx.executable
+  requires    = [eigen]
+  cxx.sources = ["main.cpp"]
+}
+```
+
+`app` compiles with `-I` for eigen's staged `install/include/eigen3`, so
+`#include <Eigen/Dense>` finds `install/include/eigen3/Eigen/Dense`. The
+path is a path into eigen's own artifact, not one relative to its recipe.
+Without an assigned result, `install` is provided into the family as
+`cmake.install`, for the task's later use lines.
+
 ## One job per edge (the default)
 
 A build of `zlib` above runs:

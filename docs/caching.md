@@ -97,6 +97,44 @@ whose token may write uploads the artifact of every job it runs. If it is
 unreachable, a build only loses speed. See
 [The shared cache](shared-cache.md).
 
+## The workspace index
+
+Content hashes come from the **workspace index**, which spares a build
+from reading every file again. When a build starts, the walk that finds
+your recipes also lists every file, symbolic link and directory of the
+directories it walks (not hidden or excluded directories, nor nested
+workspaces you don't include; the files of included workspaces, local or
+remote, are in it). A file whose size and modification time are those it
+had when it was last hashed keeps its hash; every other file is hashed
+again, in parallel. Files that no longer exist leave the index.
+
+The index is a snapshot, taken once at the start of a build: every
+fingerprint of the build uses it. If you edit a file the build reads while
+it runs, the job that reads it fails with an error naming the file and
+saying it changed during the build, and stores no artifact, so that no
+result is cached under a fingerprint of content it wasn't built from. The
+next build indexes the new content.
+
+Each checkout or worktree has its own index, in the local cache:
+`~/.cache/jolt/indexes/<hash of the workspace root's path>`, a binary
+file that a build rewrites only when something changed. The workspace
+itself holds none. The same file keeps the hashes of files outside the
+workspace that fingerprints read, such as the toolchain's programs, host
+programs and system libraries, by absolute path, so that they are hashed
+again only when their size or modification time changes. A file modified
+less than 2 seconds before it was hashed is hashed again by the next
+build, as a change in the same tick of the clock wouldn't show in its
+time. A damaged or truncated index file is ignored and rebuilt: the first
+build after it hashes every file once. `jolt inspect` reads the index but
+never writes it.
+
+Hashing takes CPUs of the machine's CPU limit and of the build's `-j`, one
+per hashing thread, but never waits for them: it always hashes on at least
+one thread, and adds one for each CPU that is free. Walking the tree takes
+none. `jolt build -vv` prints each file the build hashed and a summary
+line, such as `index: 104211 entries, 3 hashed on at most 3 threads, in
+0.31 s`.
+
 ## What rebuilds, and why
 
 Because a job's inputs include the fingerprints of the jobs it reads from,

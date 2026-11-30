@@ -147,6 +147,34 @@ on, on Windows). Debug information and `__FILE__` therefore name
 different checkout paths build byte-identical objects. Paths in job output
 and logs are shown with your real workspace root.
 
+## What the machine needs
+
+On Linux the sandbox is made of unprivileged user namespaces, which need
+Linux 5.10 or newer with user namespaces enabled. Before the first job,
+`jolt` tries in a short-lived process what the sandbox does (create the
+namespaces, map your user, mount a tmpfs); if something fails, the job
+fails with an error naming the step and how to enable it:
+
+- `user.max_user_namespaces` must be positive, and on Debian
+  `kernel.unprivileged_userns_clone` must be 1.
+- Ubuntu 23.10 and newer restrict unprivileged user namespaces with AppArmor
+  (`kernel.apparmor_restrict_unprivileged_userns=1`) to programs whose
+  AppArmor profile allows them. Jolt's profile is `packaging/apparmor/jolt`
+  in Jolt's sources. It allows user namespaces for the `jolt` binary and
+  confines nothing else. Its name is the binary's real path,
+  `/usr/local/bin/jolt`; if yours is elsewhere, change it, then install it
+  once:
+
+  ```sh
+  sed "s|^profile [^ ]*|profile $(readlink -f "$(command -v jolt)")|" packaging/apparmor/jolt > jolt
+  sudo install -m 644 jolt /etc/apparmor.d/jolt
+  sudo apparmor_parser -r /etc/apparmor.d/jolt
+  ```
+
+  The profile follows the path, not the file: replacing the binary at the
+  same path keeps it. Setting `kernel.apparmor_restrict_unprivileged_userns=0`
+  also works, for every program on the machine.
+
 ## Other platforms
 
 macOS and Windows sandboxes are specified with documented exceptions, such

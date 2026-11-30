@@ -58,6 +58,12 @@ issued the server's certificate. Clients trust it in addition to the OS's
 root certificates; it isn't needed if the certificate comes from a public
 CA. A certificate that doesn't verify is never sent a token.
 
+To use another shared cache, such as a test server, in every checkout
+without editing `jolt.workspace`, set `cache` and `ca` in your own
+[`client.conf`](reference/workspace.md#clientconf-your-own-cluster),
+`~/.config/jolt/client.conf`; they replace the workspace's.
+`jolt build -v` names the file each one came from.
+
 ## Giving the client its token
 
 A developer stores their token once:

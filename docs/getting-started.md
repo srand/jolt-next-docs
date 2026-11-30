@@ -6,7 +6,9 @@ tours the `jolt` commands you will use every day.
 ## Before you start
 
 You need the `jolt` executable on your `PATH` and a C/C++ toolchain (gcc or
-clang) installed on the machine.
+clang) installed on the machine. Jobs run in a sandbox made of user
+namespaces; on Ubuntu 23.10 and newer, install Jolt's AppArmor profile once
+(see [What the machine needs](rules/sandbox.md#what-the-machine-needs)).
 
 > TODO(docs): installation instructions. There is no release yet;
 > today `jolt` is built from this repository (see `AGENTS.md`).

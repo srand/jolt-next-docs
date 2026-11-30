@@ -2,7 +2,7 @@
 
 A builtin rule declares its params by short names, such as `sources`. Its
 family is the first part of its name: `cxx`, `cmake`, `meson`, `http`,
-`googletest` or `oci`. A task sets a param in task scope by its task-scope
+`patch`, `git`, `googletest` or `oci`. A task sets a param in task scope by its task-scope
 address `<family>.<name>` (`cxx.sources`), which every rule of the family
 the task uses receives, and in a `use rule.<name> { ... }` block by its
 short name (`sources`), for that rule only. The tables list both. See
@@ -99,6 +99,12 @@ the `cmake.install` job:
 | `shared` | `files`: `lib<name>.so` for each of `cmake.libs`, copied to the top of the artifact; `runtime`: those of its shared dependencies | `cmake.shared = true` |
 | `bin` | `program`: `install/bin/<first of cmake.programs>`; `programs`: a map from each name to `install/bin/<name>`; `files`: each `install/bin/<name>` | `cmake.programs` isn't empty |
 
+It also provides `install`, the job's `install/` directory, as a result:
+with `r = use rule.cmake`, `r.install / "include/eigen3"` names a directory
+of the installed tree ([path operator](../language/types.md#the-path-operator)).
+Without an assigned result, it is `cmake.install` for the task's later use
+lines.
+
 ## rule.meson
 
 Builds and installs a Meson project. Guide:
@@ -134,6 +140,12 @@ that the task grants with `use host.<name>` in its use block, as
 | `shared` | `files`: `lib<name>.so` for each of `meson.libs`, copied to the top of the artifact; `runtime`: those of its shared dependencies | `meson.shared = true` |
 | `bin` | `program`: `install/bin/<first of meson.programs>`; `programs`: a map from each name to `install/bin/<name>`; `files`: each `install/bin/<name>` | `meson.programs` isn't empty |
 
+It also provides `install`, the job's `install/` directory, as a result:
+with `r = use rule.meson`, `r.install / "include/eigen3"` names a directory
+of the installed tree ([path operator](../language/types.md#the-path-operator)).
+Without an assigned result, it is `meson.install` for the task's later use
+lines.
+
 ## rule.http.get and rule.http.post
 
 Download one file with one `http` job, check its SHA-256 and optionally
@@ -153,6 +165,84 @@ unpack it. Guide: [Downloads](../guide/downloads.md).
 | Artifact | Fields | Transitive |
 | --- | --- | --- |
 | `download` | with `http.extract = true`: `dir = tree/`; with `false`: `dir = file/`, `file = file/<filename>` | no |
+
+They also provide `dir` (and, with `http.extract = false`, `file`), the
+same paths, as a result for the later use lines of the task
+(`src = use rule.http.get { ... }`, then `srcdir = src.dir`).
+
+## rule.patch
+
+Copies a directory and applies patch files to the copy with one `patch`
+job, which Jolt runs itself: no `patch` program is needed. Guide:
+[Patching a downloaded tree](../guide/downloads.md#patching-a-downloaded-tree).
+
+| Param | Task-scope address | Type | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `dir` | `patch.dir` | `path` | required | The directory to patch: a workspace directory or one of a dependency's artifact, as `zlib_src.download.dir`. It is never changed. |
+| `patches` | `patch.patches` | `list<path>` | required | The patch files, applied in this order. Each must exist; the list can't be empty. |
+| `strip` | `patch.strip` | `int`, at least 0 | `1` | Leading path parts dropped from each file name in a patch, as `patch -p` drops them. |
+
+| Artifact | Fields | Transitive |
+| --- | --- | --- |
+| `patched` | `dir = tree/`: the patched copy | no |
+
+It also provides `dir`, the patched copy, as a result for the later use
+lines of the task (`p = use rule.patch { ... }`, then `srcdir = p.dir`).
+`patch.dir` may itself be such a result, as `src.dir` of
+`src = use rule.http.get`: the `patch` job then waits for the job that
+writes it.
+
+A patch file is a unified diff, as `diff -u` and `git diff` write it, of
+one or more files. git's headers for a new file, a deleted file, a rename
+(with or without changes) and a change of the executable flag are
+applied; a binary patch, a copy, a change to a symbolic link or a
+submodule, a context diff and a file that holds no diff fail the job,
+naming the patch file and its line. Text before and between the files,
+such as the mail of `git format-patch`, is skipped.
+
+Each hunk applies where its context and removed lines match the file
+exactly, byte for byte (a CRLF line matches only a CRLF line). If they
+don't match at the line the hunk states, it applies at the nearest line
+where they do, and the job prints a note:
+
+```text
+note: zlib/patches/0001-fix.patch:12: hunk #1 of zutil.c applied at an offset of 3 lines
+```
+
+There is no fuzz: a hunk that matches nowhere fails the job, naming the
+patch file, the hunk's line and the file. The job also fails on a file
+name that is absolute, has a `..` part or leads through a symbolic link
+outside the copy, on a change to a symbolic link, a change to a file that
+doesn't exist, a new file that already exists and a rename onto a file
+that exists. A failed job publishes nothing.
+
+Its fingerprint covers the content of each patch file and their order,
+`patch.strip`, and the files of `patch.dir`; not the task, the
+configuration or the patch files' names.
+
+## rule.git
+
+Check out a git repository at a pinned commit, with its submodules, with
+one `git` job that runs the machine's `git`. Guide:
+[Git repositories](../guide/downloads.md#git-repositories).
+
+| Param | Task-scope address | Type | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `url` | `git.url` | `string` | required | The repository's absolute `https://` URL, without a user name or password. |
+| `rev` | `git.rev` | `string` | required | The commit to check out, as its full id: 40 (SHA-1) or 64 (SHA-256) lower-case hex characters. Not a branch, a tag or an abbreviated id. |
+| `submodules` | `git.submodules` | `bool` | `false` | Also check out the submodules, recursively, at the commits `rev` records. |
+| `depth` | `git.depth` | `int` | `1` | How much history to fetch; `0` fetches all of it. Not part of the fingerprint. |
+| `reference` | `git.reference` | `string` | `""` | A local repository to borrow objects from, used only if it exists (git's `--reference-if-able`). Not part of the fingerprint. |
+| `lfs` | `git.lfs` | `bool` | `false` | Fetch the Git LFS objects (needs `git-lfs` on the machine). |
+| `sparse` | `git.sparse` | `list<string>` | `[]` | Directories to check out instead of the whole tree; relative, without `..`. |
+
+| Artifact | Fields | Transitive |
+| --- | --- | --- |
+| `git` | `dir = tree/`: the checked-out tree, without `.git` directories or files | no |
+
+It also provides `dir`, the checked-out `tree/`, to the later use lines
+of its task: the field `dir` of an assigned result (`src = use rule.git
+{ ... }`, then `srcdir = src.dir`), or else `git.dir` in task scope.
 
 ## rule.googletest.run
 

@@ -61,4 +61,47 @@ Paths can also name files that a job produces, such as the generated
 sources a code generator provides to a C++ rule; those stay symbolic until
 the job runs. See [Rules and jobs](../rules/writing-rules.md).
 
+### The path operator
+
+`p / s` is the path below the path `p` that the string `s` names. `s` is
+relative and `/`-separated, and may hold several parts:
+
+```
+task blake3 {
+  use rule.cmake
+  requires     = [blake3_src]
+  cmake.srcdir = blake3_src.download.dir / "c"
+}
+```
+
+The result keeps the kind of `p`. Below a directory of a dependency's
+artifact, such as `blake3_src.download.dir`, or of a job's output, such as
+`r.install` of `r = use rule.cmake`, it is a directory or file inside that
+artifact; below a workspace path, it is a workspace path:
+`dir / "build/cmake"`.
+
+`/` applies left to right, so `p / "a" / "b"` is `p / "a/b"`, and it binds
+tighter than `+`, the comparisons and `&&` and `||`:
+`[p / "a"] + [p / "b"]` needs no parentheses. `jolt fmt` writes it with one
+space on each side.
+
+Each of these is an evaluation error naming the location of the `/`:
+
+| Written | Why |
+| --- | --- |
+| `p / "/usr/include"` | The right side is absolute. |
+| `p / ""`, `p / "a//b"`, `p / "a/"` | The right side is empty or has an empty part. |
+| `p / "../c"` | The right side has a `..` part: `/` names a path below `p`. |
+| `p / p`, `p / 1` | The right side isn't a string (`expected string, found path`). |
+| `"src" / "a"` | The left side isn't a path. |
+
+Evaluation reads no files, so it doesn't check that `p / s` exists. A job
+whose input names a path that doesn't exist fails, with an error naming the
+job, the path and, for a path into a dependency's artifact, the dependency
+and its artifact:
+
+```
+blake3@linux-amd64-gcc cmake.configure: the artifact "download" of the dependency "blake3_src" has no "tree/cc/"
+```
+
 Next: [Expressions and functions](expressions.md).

@@ -55,6 +55,64 @@ headers and link `libprotobuf.a`; rules can run its `protoc` as a tool.
 The `download` artifact isn't transitive: only tasks that require
 `protobuf_src` directly see it. A rule reads it as `deps.download.dir`.
 
+## Patching a downloaded tree
+
+To fix or adapt third-party sources, keep patch files in the workspace and
+apply them with `rule.patch`. It copies a directory, here the download's,
+and applies the patches to the copy in the order listed; Jolt applies them
+itself, so no `patch` program is needed and every machine gets the same
+result:
+
+```jolt
+task zlib.patched {
+  requires = [zlib_src]
+  use rule.patch {
+    dir     = zlib_src.download.dir
+    patches = ["patches/0001-fix.patch", "patches/0002-add.patch"]
+  }
+}
+```
+
+The patched copy is the `patched` artifact's `dir`; build it as you would
+the download, with `cmake.srcdir = zlib.patched.patched.dir`. The download
+itself stays unchanged. A patch file is what `git diff`, `git format-patch`
+or `diff -u` writes: changed lines, new and deleted files, renames and the
+executable flag. `patch.strip` (default 1) drops the `a/` and `b/` of git's
+file names; set it as you would `patch -p`.
+
+A hunk must match exactly. If the file has moved lines around it, the
+hunk applies at the nearest place it matches and the build prints a note
+naming the patch, the hunk and the offset, so that you can refresh the
+patch. A hunk that matches nowhere fails the job, as do binary patches and
+file names that would leave the copy (absolute, with `..`, or through a
+symbolic link that leads out). Changing a patch, its order or the
+downloaded sources patches again; anything else reuses the cached result.
+See [rule.patch](../reference/builtin-rules.md#rulepatch).
+
+One task can also download, patch and build, passing each tree to the
+next rule as a [result](../language/data-flow.md#provides-one-rule-feeds-the-next):
+`rule.http.get` provides `dir`, the downloaded tree, and `rule.patch`
+provides `dir`, the patched one. Each job waits for the one that writes
+its tree:
+
+```jolt
+task zlib {
+  src = use rule.http.get {
+    url    = "https://zlib.net/zlib-1.3.1.tar.gz"
+    sha256 = "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
+    strip  = 1
+  }
+  p = use rule.patch {
+    dir     = src.dir
+    patches = ["patches/0001-fix.patch"]
+  }
+  use rule.cmake {
+    srcdir = p.dir
+    libs   = ["z"]
+  }
+}
+```
+
 ## A file kept as it is
 
 With `http.extract = false` the file isn't unpacked. The artifact's `dir`
@@ -121,8 +179,8 @@ A failed download publishes nothing.
 
 ## Where the request is sent from
 
-An `http` job runs no command and no sandbox; it is the only kind of job
-that reaches the network, and only its URL and redirects. It runs where
+An `http` job runs no command and no sandbox; it and the `git` job
+([below](#git-repositories)) are the only kinds of job that reach the network, and only its URL and redirects. It runs where
 the task's jobs run, on your machine for a local build, so that machine
 needs outbound access to the URL. It uses the proxies in `HTTP_PROXY`,
 `HTTPS_PROXY` and `NO_PROXY` of the client's environment, which aren't
@@ -134,5 +192,97 @@ succeeded protobuf_src@linux-amd64-gcc http protobuf-cpp-3.21.12.tar.gz (3.1 s)
 ```
 
 Archives compressed with xz, bzip2 or zstd aren't supported yet.
+
+## Git repositories
+
+Sources that live in git, with submodules, come from `rule.git`, pinned
+by a full commit id:
+
+```jolt
+task ryml_src {
+  use rule.git
+  git.url        = "https://github.com/biojppm/rapidyaml.git"
+  git.rev        = "3f7a9c2e4b1d8a6f0c5e9b2d7a4f1c8e6b3d0a95"
+  git.submodules = true
+}
+```
+
+One `git` job fetches `git.rev` from `git.url` and checks it out, with
+`git.submodules = true` also each submodule, recursively, at the commit
+the superproject records, from the URL its `.gitmodules` gives (a
+relative one, such as `../c4core.git`, is resolved against the
+superproject's URL). The checked-out tree is the `git` artifact's `dir`,
+`tree/`, without any `.git` directory or file, with its symbolic links,
+empty directories and executable flags. Another task reads it as
+`ryml_src.git.dir`, as with `download.dir` above; it isn't transitive.
+
+The same task can also build the checkout: `rule.git` provides the
+tree as `dir` to the use lines after its own, as the field of a result,
+or as `git.dir` in task scope without one:
+
+```jolt
+task ryml {
+  src = use rule.git {
+    url        = "https://github.com/biojppm/rapidyaml.git"
+    rev        = "3f7a9c2e4b1d8a6f0c5e9b2d7a4f1c8e6b3d0a95"
+    submodules = true
+  }
+  use rule.cmake { srcdir = src.dir }
+}
+```
+
+The git job runs first, and the rule after it reads the checkout.
+
+> TODO(docs): `rule.cmake` and `rule.meson` take a `srcdir` that a job of
+> the same task produces only once CMAKE-001 S26 and MESON-001 S18 are
+> implemented; until then, a rule whose job reads `src.dir` as an input
+> works as shown.
+
+The commit id pins every file, so the checkout is cached like a download:
+its fingerprint covers `git.url`, `git.rev`, `git.submodules`, `git.lfs`
+and `git.sparse`, but not the configuration, `git.depth` or
+`git.reference`, which only change how the commit is fetched, nor which
+`git` the machine has. A later build, or another configuration, finds
+it in the cache and runs no git at all.
+
+- `git.depth` (default 1) is how much history to fetch; `0` fetches all
+  of it. Servers such as GitHub and GitLab let a shallow fetch name any
+  commit; a server that only allows its branches' tips refuses a commit
+  that isn't one, and the job fails with git's message.
+- `git.reference` names a local repository, such as a mirror, to borrow
+  objects from; it is ignored if it doesn't exist.
+- `git.sparse = ["src", "ext"]` checks out only those directories and
+  what is below them; files at the top of the repository aren't
+  included. Submodules outside them aren't checked out.
+- `git.lfs = true` fetches Git LFS objects, with the machine's `git-lfs`;
+  otherwise LFS files stay pointer files.
+
+When the recipe is evaluated: `git.url` must be an absolute `https://`
+URL without a user name or password (an error never shows the password);
+`git.rev` must be a full lower-case commit id, so a branch, a tag or an
+abbreviated id is an error; `git.depth` can't be negative; and a
+`git.sparse` entry can't be empty, absolute or have a `..` part.
+
+When the job runs, the machine's `git` (found on its `PATH`) runs with a
+configuration of Jolt's own: no system or user git configuration, no
+hooks, no credential helper, no prompts, `core.autocrlf` off, `https://`
+as the only transport, and no filters but Git LFS's with `git.lfs =
+true`. It gets the proxies (`HTTPS_PROXY`, `NO_PROXY`, ...) and the TLS
+certificate settings (`SSL_CERT_FILE`, `SSL_CERT_DIR`) of the client's or
+worker's environment, and nothing else of it. A commit the repository
+doesn't have, a refused fetch, a checked-out commit other than
+`git.rev`, a submodule URL that isn't `https://` (such as
+`git@github.com:biojppm/c4core.git`) or holds credentials, a submodule
+path that would leave the tree, or any git failure fails the job, naming
+the URL, the commit and git's message or the submodule. Jobs get no
+credentials, so only repositories that need no authentication can be
+fetched. Like an `http` job, a `git` job runs no command of the recipe and
+no sandbox, reaches only the repository, its submodules and their LFS
+servers, runs where the task's jobs run, and is shown by the repository's
+name:
+
+```text
+succeeded ryml_src@linux-amd64-gcc git rapidyaml (2.4 s)
+```
 
 Next: [Common recipes](recipes.md).

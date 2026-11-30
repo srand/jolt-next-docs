@@ -69,6 +69,26 @@ machine; and then your `options`. An entry of `options` for one of these
 settings, such as `buildtype=debug`, replaces the rule's value instead of
 adding to it, since Meson rejects an option given twice.
 
+### Directories of the install tree
+
+`rule.meson` provides `install`, the job's `install/` directory, as a
+[result](../language/data-flow.md). With the
+[path operator](../language/types.md#the-path-operator), a task reaches any
+directory of its installed tree:
+
+```jolt
+task eigen {
+  r = use rule.meson
+  export headers { incpaths = [r.install / "include/eigen3"] }
+}
+```
+
+A task that requires `eigen` compiles with `-I` for eigen's staged
+`install/include/eigen3`, so `#include <Eigen/Dense>` finds
+`install/include/eigen3/Eigen/Dense`. Without an assigned result,
+`install` is provided into the family as `meson.install`, for the task's
+later use lines.
+
 ## One job per edge (the default)
 
 A build of `pix` runs a **`meson.configure`** job, which writes

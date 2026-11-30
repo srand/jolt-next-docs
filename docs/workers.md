@@ -40,6 +40,18 @@ worker {
 }
 ```
 
+Clients find the same scheduler and shared cache in `jolt.workspace`, or
+each developer's own
+[`client.conf`](reference/workspace.md#clientconf-your-own-cluster), which
+points every checkout at a cluster, such as a test cluster, without editing
+any workspace:
+
+```text
+ca = "certs/jolt-test-ca.pem"                  # relative to ~/.config/jolt
+cache     { url = "https://cache.example:9092" }
+scheduler { url = "https://sched.example:9091" }
+```
+
 Every setting is listed under
 [`jolt worker`](reference/cli.md#jolt-worker); any of them can also be
 given on the command line, such as `jolt worker --cache-dir /scratch/jolt`.
@@ -50,8 +62,23 @@ given on the command line, such as `jolt worker --cache-dir /scratch/jolt`.
 jolt worker
 ```
 
-It first checks that it can set up the sandbox; on a machine with user
-namespaces disabled it stops and says how to enable them. It then prints
+It first checks that it can set up the sandbox, by trying what the sandbox
+does in a short-lived process; on a machine with user namespaces disabled
+it stops, without registering, and says which step failed and how to enable
+them. On Ubuntu 23.10 and newer, AppArmor allows user namespaces only to
+programs whose profile says so: install Jolt's AppArmor profile,
+`packaging/apparmor/jolt` in Jolt's sources, for the worker's `jolt` once,
+with the path in it changed to the binary's real path (`readlink -f`):
+
+```sh
+sed "s|^profile [^ ]*|profile $(readlink -f "$(command -v jolt)")|" packaging/apparmor/jolt > jolt
+sudo install -m 644 jolt /etc/apparmor.d/jolt
+sudo apparmor_parser -r /etc/apparmor.d/jolt
+```
+
+See [What the machine needs](rules/sandbox.md#what-the-machine-needs).
+
+Once the sandbox works, the worker prints
 the toolchains it offers, for example:
 
 ```text
@@ -101,6 +128,13 @@ worker {
 A secret can also come from the worker's environment, as
 `JOLT_SECRET_<NAME>`. The worker tells the scheduler the names of its
 devices and secrets when it registers, never a secret's value.
+
+The worker looks again with each heartbeat. When `/dev/kvm` appears or
+becomes unusable, or you add a secret to the secrets directory or remove
+one, it registers again with the new list, without reconnecting. The jobs
+it is running carry on, and the scheduler places new jobs by the new list.
+If a file in the secrets directory can be read by others, the worker logs
+it and keeps offering what it offered until you fix it.
 
 ## Stopping it
 

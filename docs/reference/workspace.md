@@ -60,6 +60,46 @@ against the OS's root certificates plus those in `ca`; see
 
 > The build cluster is being built; `scheduler` has no effect yet.
 
+## client.conf: your own cluster
+
+To point every checkout at your own cluster, such as a test scheduler and
+shared cache, without editing any `jolt.workspace`, write them in your
+`client.conf`, next to your token file: `~/.config/jolt/client.conf` on
+Linux and macOS (`$XDG_CONFIG_HOME/jolt/client.conf` if set), and
+`%APPDATA%\jolt\client.conf` on Windows.
+
+```text
+ca = "certs/jolt-test-ca.pem"
+cache     { url = "https://10.200.0.100:9190" }
+scheduler { url = "https://10.200.0.100:9191" }
+```
+
+| Setting | Meaning |
+| --- | --- |
+| `ca` | A PEM file with certificates to trust in addition to the OS's root certificates. A relative path is relative to the directory of `client.conf`. |
+| `cache { url = ... }` | The address of the shared cache. Must be `https://`. |
+| `scheduler { url = ... }` | The address of the scheduler. Must be `https://`. |
+
+Each setting `client.conf` has replaces the workspace block's, for every
+workspace you build; each one it leaves out comes from `jolt.workspace`.
+Nothing else may be in the file: no workspace block, and no token, which
+stays in the token file or `JOLT_TOKEN`. Any other statement, a `url` that
+isn't `https://`, and a `ca` that doesn't exist or holds no PEM
+certificate are errors naming `client.conf` and the line, and no build
+starts (exit code 2). Without the file, nothing changes. `client.conf`
+changes no fingerprint: the same build hits the same artifacts whichever
+cluster it uses.
+
+`jolt build -v` and `jolt inspect -v` show the scheduler, shared cache and
+`ca` the build uses, each with the file that set it:
+
+```text
+Cluster
+  scheduler  https://10.200.0.100:9191  from /home/me/.config/jolt/client.conf
+  cache      https://cache.example:9190  from jolt.workspace
+  ca         /home/me/.config/jolt/certs/jolt-test-ca.pem  from /home/me/.config/jolt/client.conf
+```
+
 ## Including another workspace
 
 A third-party project that is itself built with Jolt, such as a git
