@@ -10,6 +10,7 @@ explains each part with examples.
 | Comment | `#` to the end of the line. |
 | Identifier | Letters, digits and `_`, not starting with a digit; a `-` between two such characters is part of the identifier (`linux-amd64-gcc`). |
 | Dotted name | Identifiers joined by `.`: `jolt.lib`, `cxx.sources`, `rule.cxx.library`. |
+| Definition name | The name of a task, preset, rule, class or component, and each task name a class generates from `${name}`: parts joined by `.`, each starting with an ASCII letter or `_` and holding only ASCII letters, digits and `_` (`gopp.protoc_gen_gopp`). No `-` and no empty part. A configuration's name may also hold `-` (`linux-amd64-gcc`). A name that breaks the rule is an error naming it, the part that breaks it and where it is defined. |
 | String | `"..."` on one line, with `${expression}` interpolation. |
 | Int | Decimal digits: `0`, `42`. |
 | Bool | `true`, `false`. |
@@ -54,7 +55,7 @@ explains each part with examples.
 | `use class.<name> [{ ... }]` | component, class | Applies a class. |
 | `use config.<name>` | task (at most one, not in a switch) | Pins the task's configuration: its instances are always built in `<name>`. |
 | `use host.<name>` | rule, use block of `use rule.<name>` | Makes a host program available to the rule's jobs ([host programs](../rules/tools-and-hosts.md#host-programs)). |
-| `use caps.network` | rule, use block of `use rule.<name>` | Grants the rule's jobs the machine's network ([capabilities](../rules/writing-rules.md#capabilities)). The only capability. |
+| `use caps.<name>` | rule, use block of `use rule.<name>` | Grants the rule's jobs a [capability](../rules/writing-rules.md#capabilities): `caps.network`, `caps.kvm`, `caps.device.<name>` or `caps.secret.<name>`. |
 | `requires = [...]`, `requires += [...]` | task (not a preset) | Declares dependencies. Entries: `t`, `t { p = v }`, `t@c`, `t@c { p = v }`, `t@exec`, `private t`, `syslib.<name>`. |
 | `local = true` | task, class task block, component task block | With `--remote`, the task's jobs run on the client, never on the cluster. A bool, `false` by default; inherited from a base task; not part of any fingerprint. |
 | `env = [...]` | task | Environment variables passed into the task's jobs. |

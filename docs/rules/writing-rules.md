@@ -154,10 +154,17 @@ unless its rule grants it the [network capability](#capabilities).
 ### Capabilities
 
 A **capability** is a permission beyond the sandbox that a rule grants its
-jobs. The only one is `caps.network`: the job uses the network of the
-machine that runs it instead of the sandbox's private loopback. A rule
-grants it with `use caps.network` in its body, like `use host.<name>`, and
-every job the rule declares gets it:
+jobs:
+
+| Capability | What the job gets |
+| --- | --- |
+| `caps.network` | The network of the machine that runs it instead of the sandbox's private loopback. |
+| `caps.kvm` | `/dev/kvm`, read and write, on a machine that has it. |
+| `caps.device.<name>` | The device the machine declares as `<name>`, one job at a time. |
+| `caps.secret.<name>` | The secret `<name>`, as `$JOLT_SECRET_<NAME>` and the file `secrets/<name>` of its temp directory. |
+
+A rule grants one with `use caps.<name>` in its body, like
+`use host.<name>`, and every job the rule declares gets it:
 
 ```jolt
 rule fetch.npm {
@@ -182,15 +189,23 @@ task app.image {
 ```
 
 `use caps.<name>` belongs in a rule or a use block only: in a task body, a
-component, a class or a preset it is an error. A capability other than
-`caps.network` is an error that lists the capabilities there are.
+component, a class or a preset it is an error. Any other capability is an
+error that lists the capabilities there are. A secret's name is in lower
+case: `caps.secret.signing_key`.
 
 The names of a job's capabilities are part of its fingerprint, so granting
-or removing one runs the job again. What the network serves isn't: a job
-with network access is cached and shared like any other, so keep its
-result reproducible yourself, for example by pinning versions or checking
-checksums in its command. See [The sandbox](sandbox.md#network) for what
-such a job can reach and read.
+or removing one runs the job again. Nothing else of them is: not what the
+network serves, not a device's path, not a secret's value. A job with
+capabilities is cached and shared like any other, so keep its result
+reproducible yourself, for example by pinning versions or checking
+checksums in its command, and keep secrets out of its outputs. See
+[The sandbox](sandbox.md#capabilities) for what such a job can reach and
+read.
+
+In a [remote build](../remote-builds.md), a job with `caps.kvm`, a device
+or a secret runs only on a worker that offers it (network every worker
+has); a job no worker can run fails after the scheduler's wait for a
+worker, naming the job and the capability.
 
 ### for each
 

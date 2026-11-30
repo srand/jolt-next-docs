@@ -1,7 +1,11 @@
 # jolt.workspace
 
 `jolt.workspace` marks the workspace root. It holds exactly one
-`workspace` block and any number of `config` blocks.
+`workspace` block and any number of `config` blocks. A configuration's
+name is one or more parts joined by `.`, each starting with an ASCII
+letter or `_` and holding only ASCII letters, digits, `_` and `-`, as
+`linux-amd64-gcc`; any other name, such as `64bit-gcc`, is an error naming
+it and its `config` line, and no build starts.
 
 ```jolt
 workspace {
@@ -30,7 +34,7 @@ the file.
 | `default_config` | a configuration name | The configuration of build requests without `@<config>`. Without it, the builtin configuration `host` is used. |
 | `rules` | string | The directory, relative to the workspace root, that holds the workspace's `*.rules` and `*.classes` files. |
 | `exclude` | list of strings | Directories, relative to the workspace root, that recipe discovery doesn't walk. |
-| `include` | list of strings | Directories, relative to the workspace root, each holding another project's `jolt.workspace`, whose recipes are part of the build. See [Including another workspace](#including-another-workspace). |
+| `include` | list | Directories, relative to the workspace root, each holding another project's `jolt.workspace`, whose recipes are part of the build, and remote includes `{ url = "https://...", sha256 = "..." }`, archives of recipes pinned by their hash. See [Including another workspace](#including-another-workspace) and [Remote includes](#remote-includes). |
 | `cache { url = ... }` | block | The address of the shared cache. Must be `https://`. |
 | `scheduler { url = ... }` | block | The address of the build cluster's scheduler. Must be `https://`. |
 | `ca` | string | A PEM file, relative to the workspace root, with certificates to trust in addition to the OS's root certificates. |
@@ -101,6 +105,70 @@ An include entry is an error, naming its file and line, if the directory
 doesn't exist, holds no `jolt.workspace`, lies outside the workspace root
 (also through a symbolic link), is excluded by `exclude`, is the workspace
 root itself, or is already included by another entry.
+
+## Remote includes
+
+An include entry may instead name an archive of recipes, pinned by its
+SHA-256 the way a nixpkgs revision is pinned:
+
+```jolt
+workspace {
+  default_config = linux-amd64-gcc
+  include        = [{ url = "https://example.com/pkgs/rev1.tar.gz", sha256 = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" }]
+}
+```
+
+| Key | Meaning |
+| --- | --- |
+| `url` | An absolute `https://` URL of a `.tar`, `.tar.gz`, `.tgz` or `.zip` archive. |
+| `sha256` | The SHA-256 of the archive's bytes, as 64 lower-case hexadecimal characters. |
+
+Both keys are required. A `url` that isn't `https://`, a missing or
+malformed `sha256`, or another archive extension is an error naming the
+include entry's file and line.
+
+Before it looks for recipes, Jolt fetches the archive over HTTPS, as
+[rule.http.get](../guide/downloads.md) fetches a file, unless the local
+cache already holds it under that `sha256`, and keeps it in the local
+cache. A build with the archive in the local cache fetches nothing and
+works without network access. The archive is unpacked into
+`.jolt/remote/<sha256>` of the workspace root, once per checkout, and used
+from there.
+
+- An archive whose SHA-256 differs from `sha256` is an error naming the
+  url, the expected and the actual hash; nothing of it is kept, and no
+  build starts. So is a url that can't be fetched, naming the reason.
+- The archive is unpacked with the checks of
+  [rule.http.get](../guide/downloads.md#what-is-checked): an entry with an
+  absolute path or a `..` part, a link leading outside the tree, or a
+  device or FIFO is an error naming the url and the entry. Symbolic links
+  stay links; an absolute target is rewritten relative to the archive's
+  root.
+- If every entry lies below one top-level directory, as in a source
+  archive of a git hosting service, that directory is the included
+  workspace's root; otherwise the archive's root is. A root without a
+  `jolt.workspace` is an error naming the url.
+
+The root is then an included workspace, with every rule of
+[Including another workspace](#including-another-workspace): its tasks
+are required by their own names (`requires = [zlib]`), its recipes see
+only its own rules, and its own include entries, directories relative to
+its root or other remote includes, are followed. Its jobs' fingerprints
+have their paths relative to its root; the url and `sha256` aren't part of
+any fingerprint, so a new archive rebuilds only the jobs whose inputs
+changed. Jolt never writes into the unpacked archive; its tasks' artifacts
+go to `.jolt/out` of the workspace root.
+
+A task of the workspace root, or of a directory it includes, replaces a
+remote include's task of the same name, also for the remote include's own
+tasks that require it, and Jolt prints a note naming both definitions:
+
+```
+note: the task "zlib" at zlib/jolt.build line 1 replaces the task "zlib" of a remote include at zlib/jolt.build line 1 of https://example.com/pkgs/rev1.tar.gz
+```
+
+Two remote includes that define the same task name are an error naming
+both, as are the workspace root and one of its directory includes.
 
 ## config blocks
 

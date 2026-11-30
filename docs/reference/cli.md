@@ -365,6 +365,10 @@ worker {
   }
   nix_caches       = ["https://nixcache.example"]  # Nix binary caches (DIST-005)
   nix_store_size   = 50 GiB                        # Nix store size limit (DIST-005)
+  devices {                                        # devices it offers jobs (caps.device.<name>)
+    board1 = "/dev/ttyUSB0"
+  }
+  secrets_dir      = "/etc/jolt/secrets"           # secrets it offers jobs (caps.secret.<name>)
 }
 ```
 
@@ -378,6 +382,14 @@ it offers. A scheduler that refuses it (another fingerprint format version,
 another protocol version, or its token) stops it with exit code 1 and an
 error naming the scheduler. A lost connection is retried after 1, 4, 10,
 15, 20, 25, 35 and then every 40 s, while its jobs keep running.
+
+It registers with the names of the
+[capabilities](../rules/writing-rules.md#capabilities) it offers besides
+network: `kvm` if `/dev/kvm` exists and its user can read and write it,
+`device.<name>` for each entry of `devices`, and `secret.<name>` for each
+`JOLT_SECRET_<NAME>` of its environment and each file of `secrets_dir`;
+never a secret's value. A secrets directory or file that others than its
+owner can read or write stops it, saying to run `chmod 700` or `chmod 600`.
 
 With a store at `/nix/store` and `nix-store` on `PATH` it has Nix: it takes
 the jobs of builds that export a Nix environment, realises their store paths

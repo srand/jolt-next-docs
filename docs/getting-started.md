@@ -169,7 +169,7 @@ Jolt writes its output below `.jolt/` at the workspace root:
   the tasks you asked for, for example
   `.jolt/out/linux-amd64-gcc/hello/bin/hello`. A task parameter bound to a
   value other than its default is part of the directory name:
-  `lib:debug=true` lands in `.jolt/out/linux-amd64-gcc/lib_debug_true/`.
+  `lib:debug=true` lands in `.jolt/out/linux-amd64-gcc/lib+debug=true/`.
 - `.jolt/log/<id>/` holds the log of each of the last 10 builds:
   `jolt.log`, with everything at the most detailed level, and one log per
   job that ran. `.jolt/log/latest` names the newest.

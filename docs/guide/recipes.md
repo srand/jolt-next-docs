@@ -195,6 +195,44 @@ it. With a configuration for an ARM board whose `exec` is `linux`/`amd64`,
 the board. A `requires` entry can switch configuration the same way:
 `requires = [codegen@exec]`.
 
+## Package recipes from a pinned archive
+
+Instead of copying recipes for zlib or OpenSSL into every workspace,
+name one archive of package recipes in `jolt.workspace`, pinned by its
+SHA-256:
+
+```jolt
+# jolt.workspace
+workspace {
+  default_config = linux-amd64-gcc
+  include        = [{ url = "https://example.com/pkgs/rev1.tar.gz", sha256 = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" }]
+}
+```
+
+```jolt
+# app/jolt.build
+task app {
+  use rule.cxx.executable
+  requires    = [zlib]
+  cxx.sources = ["main.cpp"]
+}
+```
+
+- The archive is a workspace of its own, with a `jolt.workspace` at its
+  root or in its one top-level directory. Its tasks are required by their
+  own names.
+- The first build fetches it and keeps it in the local cache; later
+  builds, also of other checkouts, work without network access.
+- To move to a new revision, change `url` and `sha256`. Only the jobs
+  whose recipes or sources changed are built again.
+- To change one package, define a task of the same name in your own
+  workspace: `zlib/jolt.build` with `task zlib` replaces the archive's
+  `zlib` for every task that requires it, the archive's own included, and
+  Jolt prints a note naming both definitions.
+
+See [Remote includes](../reference/workspace.md#remote-includes) for
+every rule.
+
 ## Debug and release builds
 
 Give a task a parameter and switch on it:
@@ -215,7 +253,7 @@ task app {
 ```
 
 `jolt build app:debug=true` puts the result in
-`.jolt/out/<config>/app_debug_true/`, next to the default build's
+`.jolt/out/<config>/app+debug=true/`, next to the default build's
 `app/`; both stay cached.
 
 A parameter applies to its task only. To build a dependency differently

@@ -124,7 +124,7 @@ configurations:
 toolchain gcc13 : gcc { version = "13" }
 toolchain gcc13x : gcc13 { cxx = "/opt/gcc-13/bin/g++" }
 toolchain go123 : go { version = "1.23" }
-toolchain poky : gcc { task = poky-sdk }
+toolchain poky : gcc { task = poky_sdk }
 ```
 
 | Setting | Kinds | Meaning |
@@ -200,7 +200,7 @@ downloaded or unpacked by a job, instead of one installed on the machine.
 The task exports a `toolchain` artifact:
 
 ```jolt
-task arm-sdk {
+task arm_sdk {
   use rule.http.get
   http.url    = "https://downloads.example.com/arm-sdk-13.2.tar.gz"
   http.sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
@@ -219,7 +219,7 @@ A toolchain defined with `task` in the rules directory names it, and the
 configuration names the toolchain:
 
 ```jolt
-toolchain arm : gcc { task = arm-sdk }
+toolchain arm : gcc { task = arm_sdk }
 ```
 
 ```jolt
@@ -264,7 +264,7 @@ requires it, directly or through others (except through a private
 dependency), with `export env`:
 
 ```jolt
-task poky-sdk {
+task poky_sdk {
   use rule.http.get
   http.url    = "https://downloads.example.com/poky-sdk.tar.gz"
   http.sha256 = "0000000000000000000000000000000000000000000000000000000000000000"

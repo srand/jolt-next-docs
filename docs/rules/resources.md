@@ -78,8 +78,9 @@ CPUs for its `cmake` job; a task gives it more with
   `%ProgramData%\jolt\cpu-slots` on Windows. The machine's logical CPUs
   count, not those of a process's CPU affinity (`taskset`). The first
   process records its limit there and every process uses the recorded
-  one; a process configured with another limit (`cpus` in `worker.conf`)
-  prints a warning naming both. A process that starts while no job holds
+  one; a process configured with another limit (`cpus` in your
+  [machine file](sandbox.md#capabilities) or in `worker.conf`) prints a
+  warning naming both. A process that starts while no job holds
   a CPU records its own limit, so a changed setting takes effect once the
   machine is idle.
 - **Memory.** No new job starts while the machine's available memory is

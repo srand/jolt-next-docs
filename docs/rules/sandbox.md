@@ -54,6 +54,51 @@ the one with only `localhost`), `/etc/nsswitch.conf`, `/etc/ssl/certs`,
 and the files their symbolic links name. Everything else in this page
 applies to it unchanged.
 
+## Capabilities
+
+Besides the network, a rule can grant its jobs `/dev/kvm`, a named device
+or a secret ([capabilities](writing-rules.md#capabilities)). They come from
+the machine that runs the job: on your machine from your **machine file**,
+`$XDG_CONFIG_HOME/jolt/machine.conf` (by default
+`~/.config/jolt/machine.conf`), and on a worker from
+[`worker.conf`](../reference/cli.md#jolt-worker):
+
+```text
+machine {
+  cpus        = 8                                # the machine's CPU limit (default: logical CPUs)
+  devices {
+    board1 = "/dev/ttyUSB0"
+  }
+  secrets_dir = "/home/me/.config/jolt/secrets"  # chmod 700, its files chmod 600
+}
+```
+
+A `cpus` that isn't an integer of at least 1 is an error naming the file,
+its line and the value, and no build starts.
+
+- **`caps.kvm`**: the job can read and write `/dev/kvm`, on a machine where
+  it exists and your user can read and write it; any number of jobs may
+  use it at once. On a machine without it, the job fails before its command
+  runs, saying the machine has no usable `/dev/kvm`.
+- **`caps.device.<name>`**: the job can read and write the path the machine
+  declares as `<name>`, and no other device beyond those below. One job at
+  a time uses a device, across every Jolt build and worker of the machine:
+  another job that needs it waits, without holding CPUs. A machine that
+  doesn't declare the device, or whose path for it doesn't exist, fails
+  the job, naming it.
+- **`caps.secret.<name>`**: the job gets the secret's value as
+  `JOLT_SECRET_<NAME>` and as the file `secrets/<name>` in its temp
+  directory, readable only by it; no other secret of the machine. The
+  value comes from `JOLT_SECRET_<NAME>` in the environment of `jolt`, or
+  else the file `<name>` of `secrets_dir`; a directory or file that others
+  can read or write is refused, saying to run `chmod 700` or `chmod 600`.
+  A build that would run such a job on your machine without the secret
+  fails before it starts, naming the secret and where it was looked for.
+  Every occurrence of the value in the job's output and log is shown as
+  `****`, and the value never appears in Jolt's output, logs,
+  fingerprints, `jolt inspect` or anything sent to the scheduler or the
+  shared cache. Changing it doesn't run the job again.
+
 ## Environment
 
 A job's environment holds only:
@@ -68,6 +113,7 @@ A job's environment holds only:
 | `USER`, `LOGNAME` | `jolt` |
 | | The variables its task lists in `env` ([No hidden inputs](../language/hermetic.md#environment-variables)). |
 | | The variables its dependencies export with `export env`, whose `PATH` entries come first ([Configurations and toolchains](../guide/configurations.md#environment-variables-from-a-task)). |
+| `JOLT_SECRET_<NAME>` | Each secret its rule grants it ([capabilities](#capabilities)). |
 
 ## System files and devices
 
@@ -75,7 +121,8 @@ On Linux, a job also gets:
 
 - `/dev/null`, `/dev/zero`, `/dev/random`, `/dev/urandom`, `/dev/fd/*`,
   `/dev/stdin`, `/dev/stdout`, `/dev/stderr`, and a private, empty
-  `/dev/shm`. There is no terminal: `/dev/tty` doesn't exist.
+  `/dev/shm`. There is no terminal: `/dev/tty` doesn't exist. Other
+  devices only through [capabilities](#capabilities).
 - a `/proc` that shows only the job's own processes, and of `/sys` only
   `/sys/devices/system/cpu`;
 - as many CPUs, through `nproc` and similar, as the job was given;

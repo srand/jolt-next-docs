@@ -80,6 +80,28 @@ If a toolchain changes while the worker runs, for example after a package
 upgrade, the worker notices it before its next job, registers again with
 the new identity, and hands the job back to the scheduler.
 
+## Devices, KVM and secrets
+
+Jobs whose rules use `caps.kvm`, `caps.device.<name>` or
+`caps.secret.<name>` ([capabilities](rules/writing-rules.md#capabilities))
+run only on workers that offer them. A worker offers `kvm` when `/dev/kvm`
+exists and its user can read and write it, and the devices and secrets you
+give it:
+
+```text
+worker {
+  ...
+  devices {
+    board1 = "/dev/ttyUSB0"
+  }
+  secrets_dir = "/etc/jolt/secrets"   # chmod 700; each secret a file, chmod 600
+}
+```
+
+A secret can also come from the worker's environment, as
+`JOLT_SECRET_<NAME>`. The worker tells the scheduler the names of its
+devices and secrets when it registers, never a secret's value.
+
 ## Stopping it
 
 Send SIGTERM (or press Ctrl-C) once: the worker takes no new jobs, lets
