@@ -63,7 +63,7 @@ explains each part with examples.
 | `file "<pattern>" { ... }` | task, component | Per-file values. |
 | `switch <expr> { case <v>[, <v>...] { ... } ... [default { ... }] }` | anywhere statements are allowed | Chooses statements. |
 | `for each <x> in <list> { ... }` | rule | Repeats its body for each element. |
-| `job [<kind>] { ... }` | rule | Declares a job: plain (`inputs`, `outputs`, `run`) or a primitive kind such as `cxx.compile`. |
+| `job [<kind>] { ... }` | rule | Declares a job: plain (`inputs`, `outputs`, `run`, and optionally `candidates` and `depfile`) or a primitive kind such as `cxx.compile`. |
 | `resources [<kind>] { ... }` | job, task | `cpus`, `memory`, `timeout`. In a task, optionally for one job kind. |
 | `tool <name> = task <task>[@<config>]` | rule | Makes a task's program available as `${<name>}`. |
 | `provides <name> += <list>` | rule | Provides a value by short name: the field `<result>.<name>` of an assigned use, or else added to the task-scope value `<family>.<name>` of the rule's own family for the use lines that follow. |

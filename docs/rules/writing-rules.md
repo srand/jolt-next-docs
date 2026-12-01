@@ -114,6 +114,8 @@ A `job` block declares one job:
 | `inputs` | The workspace files the command reads, and files that other jobs produce. |
 | `outputs` | The files the command writes, relative to the job's output directory `${out}`. An entry ending in `/` is a directory. |
 | `run` | The command, as a list with one argument per element. |
+| `candidates` | Files the command may read, of which it reads only some; see [Candidates and depfile](#candidates-and-depfile). |
+| `depfile` | The dependency file, relative to `${out}`, in which the command names the candidates it read. |
 | `resources` | A block with the job's CPUs, memory and time limit; see [Resources](resources.md). |
 
 - `run` is executed directly, **without a shell**:
@@ -150,6 +152,59 @@ The job runs in a [sandbox](sandbox.md): it can read only its inputs, the
 dependency artifacts and tools its rule reads, its toolchain and its host
 programs; it can write only its own directories; and it has no network,
 unless its rule grants it the [network capability](#capabilities).
+
+### Candidates and depfile
+
+Some commands read only a few of the files they could read: a protobuf
+compiler reads the `.proto` files its source imports, out of every
+`.proto` file of the project. Declare those files as `candidates`, and
+have the command write a `depfile` that names the ones it read; the job
+then reruns only when one of those changes, as a
+[compile does with its headers](../caching.md#headers):
+
+```jolt
+rule proto {
+  param src: path
+  param imports: list<path>
+  use host.sh
+  job {
+    inputs     = [src]
+    candidates = imports
+    depfile    = "gen/deps.d"
+    outputs    = ["gen/api.pb.cc"]
+    run        = ["${host.sh}", "-c", "..."]
+  }
+}
+```
+
+- `candidates` is a `list<path>`: workspace files and files that other
+  jobs produce. They are in the job's sandbox like its inputs, but count in
+  its fingerprint only by their paths. Adding, removing or renaming a
+  candidate reruns the job.
+- `depfile` is a path relative to `${out}`. The command writes it in the
+  Makefile format of `gcc -MD`: `target: file file ...`, with a backslash
+  at the end of a line to continue it and a backslash before a space in a
+  path. A relative path in it is relative to the directory the command
+  starts in.
+- Once the command succeeds, the candidates the depfile names are the ones
+  the job read: their contents give the job's fingerprint, and an
+  **include record** of them is kept as for a compile. The next build
+  finds the record whose candidates still have the same contents, and
+  with it the job's artifact; changing a candidate that the job didn't
+  read doesn't rerun it.
+- The job's `inputs` still count by their contents, whether the depfile
+  names them or not.
+- A job declares both `candidates` and `depfile`, or neither: one without
+  the other is an error naming the job and the line.
+- The job fails, naming it and the depfile, if the depfile is missing
+  after the command succeeds or can't be read in that format, or if it
+  names a file that is neither a candidate nor an input; the error names
+  that file too.
+- The depfile isn't part of the job's artifact unless it is also one of
+  its `outputs`, or below one of its output directories.
+
+A task that uses the rule gives it every file it may import, for example
+with `proto.imports = glob("proto/**/*.proto")`.
 
 ### Capabilities
 

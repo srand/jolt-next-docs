@@ -178,6 +178,10 @@ your code includes from the workspace must be listed in `cxx.headers` (or
 exported by a dependency): an unlisted header can't be read in the
 sandbox.
 
+Any job of your own rules can work the same way: declare the files it may
+read as `candidates` and have its command name the ones it read in a
+`depfile` ([Candidates and depfile](rules/writing-rules.md#candidates-and-depfile)).
+
 ## Forcing and salting
 
 - `jolt build --force app` (`-f`) runs every job of the requested task

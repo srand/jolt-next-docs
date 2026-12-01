@@ -33,6 +33,9 @@ error says why:
 - a sandbox violation, with each path and the kind of access (read, list,
   execute, write), or the address it tried to reach;
 - a declared output the command didn't write;
+- a [depfile](../rules/writing-rules.md#candidates-and-depfile) that is
+  missing or can't be read, or that names a file that is neither a
+  candidate nor an input, naming the depfile and that file;
 - `timed out after 1 h` (or the job's own limit);
 - the machine can't run the job, naming the execution platform and
   toolchain it needs and what the machine has;
