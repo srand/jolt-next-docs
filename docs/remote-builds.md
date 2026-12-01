@@ -163,15 +163,37 @@ commit use the same files.
     client sends the derivations (`.drv` files) that produce the local store
     paths, with the closure of derivations they need, and a worker builds
     each one with `nix-store --realise`, once, substituting their inputs
-    from its own caches. The derivations go in the build's opening message,
-    which must stay below 16 MiB: if they don't fit, the build fails before
-    it starts with an error saying how large they made it. A local store
-    path whose derivation isn't in your store can't be exported: the client
-    warns, and workers can't prepare the environment.
-  
-  Run `jolt build --remote -v` to see the line `uploaded 3 local Nix store
-  paths of the build's Nix environment to the shared cache`, and `-vv` for
-  how many store paths were local.
+    from its own caches. A local store path whose derivation isn't in your
+    store can't be exported: the client warns, and workers can't prepare
+    the environment.
+  - **Input sources count too.** A derivation's input sources are the
+    store paths it reads that no derivation builds, such as the one
+    `src = ./tools` in `shell.nix` becomes. One that neither the shared
+    cache nor a substituter has is local as well, though it isn't in the
+    closure. With a `ci` or `worker` token, the client uploads it to the
+    shared cache like a local store path, so that later builds, developer
+    builds included, find it there. With a `developer` token, it pushes its
+    NAR to the shared cache's object store under the build's id (any token
+    may) and sends its record (name, NAR hash, size and references) with
+    the build. A worker imports it, after checking the NAR against that
+    record, before it builds a derivation that needs it; a NAR that doesn't
+    match isn't imported, and the store path the derivation produces
+    counts as one the worker can't realise.
+  - **However large.** The derivations and input sources go in the build's
+    opening message when they fit there below the 16 MiB message limit.
+    Otherwise the client sends the opening without them and then sends
+    them in batches, each below 16 MiB, before its first job (and again if
+    it has to resubmit the build to a restarted scheduler); the scheduler
+    passes them on to a worker the same way, before the first job of the
+    environment it gives that worker. Only a single derivation larger than
+    a message fails the build before it starts.
+
+  Run `jolt build --remote -v` to see the lines `uploaded 3 local Nix store
+  paths of the build's Nix environment to the shared cache` and `uploaded 1
+  local input sources of the build's Nix environment's derivations to the
+  shared cache` (or, with a developer token, `pushed 1 local input sources
+  ... to the object store`), and `-vv` for how many store paths were local
+  and how many batches the derivations took.
 - **Your machine's platform only.** The closure is built for your machine,
   so a job of another execution platform that needs the environment fails
   at once, without being sent, with an error such as `the Nix environment

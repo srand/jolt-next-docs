@@ -249,11 +249,20 @@ worker that prepares an environment takes each store path it lacks:
    imported, and counts as a store path the worker can't realise;
 2. otherwise from its Nix binary caches, as above;
 3. otherwise, for a store path that a developer's build sent with its
-   derivation, by building it: it adds the derivations with
-   `nix-store --import`, after realising the sources they name from its
-   caches, and runs `nix-store --realise` on the derivation, its caches
-   substituting the inputs. A derivation is built once while the worker
-   keeps the store path rooted.
+   derivation, by building it: it first imports each input source of the
+   derivations that its store lacks (such as the store path of
+   `src = ./tools`), from the shared cache or else from the NAR the
+   client pushed to the object store under the build's id, after checking
+   the NAR against its record; one that doesn't match isn't imported, and
+   the store path the derivation produces counts as one the worker can't
+   realise. It then adds the derivations with `nix-store --import`, after
+   realising the other sources they name from its caches, and runs
+   `nix-store --realise` on the derivation, its caches substituting the
+   inputs. A derivation is built once while the worker keeps the store
+   path rooted.
+
+Derivations and input sources too large to go with the job's assignment
+below the 16 MiB message limit reach the worker in batches just before it.
 
 The log line then says so, such as `..., imported 2 from the shared cache`
 or `..., built 1 from their derivations`. Importing and building need a

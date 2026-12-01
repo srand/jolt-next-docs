@@ -43,6 +43,7 @@ nav:
       - Downloads: guide/downloads.md
       - Container images: guide/containers.md
       - googletest programs: guide/googletest.md
+      - Go programs: guide/go.md
       - Common recipes: guide/recipes.md
   - Caching and fingerprints: caching.md
   - The shared cache: shared-cache.md

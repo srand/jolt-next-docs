@@ -50,6 +50,8 @@ built from them.
 | `git` | Checks out a git repository at a pinned commit with the machine's `git`, without a command of the recipe or a sandbox. |
 | `googletest.run` | Runs a googletest program and writes its JUnit XML report (`rule.googletest.run`). |
 | `googletest.list`, `googletest.suite`, `googletest.report` | The jobs of `rule.googletest.run` with `googletest.parallel = true`: list the program's test cases and create one `googletest.suite` job per test suite, which runs the suite's listed test cases, and merge their reports, without a command. |
+| `go.build`, `go.test`, `go.list`, `go.report` | The jobs of `rule.go.executable` and `rule.go.test`: build a Go program, run Go tests, list the packages with tests and create one `go.test` job per package, and merge their reports without a command. See [Go programs](../guide/go.md). |
+| `go.modules` | Fetches the modules a Go module's `go.sum` lists from the module proxy, checks them against `go.sum` and writes them as a module cache, without a command or sandbox. |
 | `oci.pull` | Fetches a container image pinned by its digest and writes it as an OCI image archive, without a command or sandbox. |
 | `oci.build` | Assembles one stage of a Dockerfile's image, without a command, a container runtime or a sandbox. |
 | `oci.push` | Uploads an image archive to a registry, without a command or sandbox; never looked up in a cache and publishes nothing. |
@@ -128,6 +130,43 @@ for what a `patch` job applies and checks.
 
 Any rule may declare `git` jobs, with the same checks as `rule.git`. Its
 output is `tree/`. See [Git repositories](../guide/downloads.md#git-repositories).
+
+## go.modules
+
+| Field | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `module` | `path` | | The workspace directory that holds `go.mod` and `go.sum`. |
+
+The client sets the job's field `goproxy` to the `GOPROXY` of its `jolt`
+process. Jolt itself fetches, for each line of `go.sum`, the module
+version's `.zip` (or, for a `/go.mod` line, only its `.mod`) from the
+module proxy: `https://proxy.golang.org` if `goproxy` is empty, and
+otherwise the first entry of its list that is an `https://` URL; the
+machine that runs the job, a worker too, ignores its own `GOPROXY`. A
+`goproxy` without an `https://` entry, such as `direct`, fails the job
+without fetching anything. Each file must match its `h1:` hash in `go.sum`. Its
+output is `modcache/`, a module cache in the layout of `GOMODCACHE`: the
+`.mod`, `.zip` and `.ziphash` files below `cache/download/`, and each
+module unpacked in `<module>@<version>/`, with upper-case letters escaped as
+`!` and the lower-case letter, as `go` writes them. `go build` reads it with
+`GOMODCACHE` set to that directory, `GOFLAGS=-mod=mod`, `GOPROXY=off` and
+`GOSUMDB=off`, so no job needs the network.
+
+Its fingerprint covers the contents of `go.mod` and `go.sum` and the
+job's proxy URL, not the module sources, which `go.sum` pins: the job is found
+in the cache while those don't change.
+
+The job fails, publishing nothing, with an error naming the module, its
+version and the reason, when:
+
+- a fetched file doesn't match its hash in `go.sum` (the error names both
+  hashes);
+- the proxy can't be reached or answers with an error status;
+- `go.mod` requires a module version whose `go.mod` line `go.sum` doesn't
+  list (the error names `go.mod`'s line and `go.sum`);
+- `go.sum` doesn't exist;
+- a `replace` directive names a directory outside the module directory, or
+  the module has a `vendor/` directory, which aren't supported.
 
 ## oci.pull and oci.push
 

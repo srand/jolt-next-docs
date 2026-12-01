@@ -289,6 +289,21 @@ filter }`.
 | --- | --- | --- |
 | `report` | `files` (`list<path>`): one JUnit XML report per program, `<task of the program>.xml` | `googletest.run`, or `googletest.report` with `googletest.parallel = true` |
 
+## rule.go.executable and rule.go.test
+
+Build a Go program and run Go tests with the configuration's go
+toolchain, over the jobs `go.modules`, `go.build`, `go.test`, `go.list`
+and `go.report`. Guide, with the params: [Go programs](../guide/go.md).
+
+| Rule | Artifact | Fields | Transitive |
+| --- | --- | --- | --- |
+| `rule.go.executable` | `bin` | `program`: the program | no |
+| `rule.go.executable`, `rule.go.test` | `modules` | `dir = modcache/`: the module cache | no |
+| `rule.go.test` | `report` | `files`: `<task>.xml` | no |
+
+`rule.go.executable` also provides `program` as a result for the later
+use lines of the task.
+
 ## rule.oci.pull
 
 Fetches an image pinned by its digest with one `oci.pull` job, which
