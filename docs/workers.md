@@ -235,3 +235,35 @@ A worker that can't realise a store path, because its binary caches don't
 have it, logs the store path and Nix's error and hands the job back; the
 scheduler sends it no more jobs of that environment until it registers
 again. The job doesn't count as a return to ready.
+
+### Store paths only the client's shell has
+
+A store path that no Nix binary cache has, such as a toolchain the
+workspace's `shell.nix` builds from source, comes with the build (see
+[Building in a Nix shell](remote-builds.md#building-in-a-nix-shell)). A
+worker that prepares an environment takes each store path it lacks:
+
+1. from the shared cache, if a `ci` build uploaded it there: it reads the
+   NAR, checks it against the NAR hash and size of the cache's record, and
+   imports it with `nix-store --import`. A NAR that doesn't match isn't
+   imported, and counts as a store path the worker can't realise;
+2. otherwise from its Nix binary caches, as above;
+3. otherwise, for a store path that a developer's build sent with its
+   derivation, by building it: it adds the derivations with
+   `nix-store --import`, after realising the sources they name from its
+   caches, and runs `nix-store --realise` on the derivation, its caches
+   substituting the inputs. A derivation is built once while the worker
+   keeps the store path rooted.
+
+The log line then says so, such as `..., imported 2 from the shared cache`
+or `..., built 1 from their derivations`. Importing and building need a
+single-user Nix, or a user the Nix daemon trusts (`trusted-users` in
+`nix.conf`). A worker that `nix store info` says isn't trusted logs, when it
+starts:
+
+```text
+worker w1: its user isn't among the Nix daemon's trusted-users, so it can only prepare Nix environments whose store paths all come from its Nix configuration's caches
+```
+
+It still takes jobs that need a Nix environment; one with a store path it
+can't import or build is handed back as above.

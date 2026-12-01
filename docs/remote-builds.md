@@ -139,10 +139,39 @@ commit use the same files.
   sends it once, and marks every job that needs it: a job whose toolchain is
   a Nix toolchain, or that uses something identified by store path. Only
   workers with Nix take those jobs. A worker realises the store paths it
-  doesn't have from its Nix binary caches, once, and keeps them for later
+  doesn't have from the shared cache or its Nix binary caches, once, and keeps them for later
   builds; it then finds your job's programs and libraries through the
   shell's `PATH`, `PKG_CONFIG_PATH` and `NIX_LDFLAGS`, not its own. It never
   starts a shell itself.
+- **Store paths only your shell has go with the build too.** A store path
+  of the closure is *local* when neither the shared cache holds it nor a
+  substituter of your Nix configuration offers it (`nix config show
+  substituters`): typically one the shell builds itself, such as a
+  toolchain built from source or a `runCommand`. Before it submits the
+  build, the client asks the shared cache which store paths it holds, then
+  each substituter for the rest (their `<hash>.narinfo` for `https://` and
+  `file://` caches, `nix path-info --store` for others), in parallel, and
+  marks the local ones in the exported closure.
+  - With a `ci` or `worker` token, it uploads each local store path to the
+    shared cache: its NAR, as `nix-store --dump` writes it, and a record of
+    its NAR hash, size and references. Workers then import it from there.
+    A store path the shared cache already holds isn't uploaded again, so a
+    changed `shell.nix` uploads only the store paths it changed. A failed
+    upload prints a warning, and the store path is exported with its
+    derivation instead.
+  - With a `developer` token, which can't write to the shared cache, the
+    client sends the derivations (`.drv` files) that produce the local store
+    paths, with the closure of derivations they need, and a worker builds
+    each one with `nix-store --realise`, once, substituting their inputs
+    from its own caches. The derivations go in the build's opening message,
+    which must stay below 16 MiB: if they don't fit, the build fails before
+    it starts with an error saying how large they made it. A local store
+    path whose derivation isn't in your store can't be exported: the client
+    warns, and workers can't prepare the environment.
+  
+  Run `jolt build --remote -v` to see the line `uploaded 3 local Nix store
+  paths of the build's Nix environment to the shared cache`, and `-vv` for
+  how many store paths were local.
 - **Your machine's platform only.** The closure is built for your machine,
   so a job of another execution platform that needs the environment fails
   at once, without being sent, with an error such as `the Nix environment

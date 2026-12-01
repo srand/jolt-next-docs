@@ -97,6 +97,17 @@ Jolt's output, logs, fingerprints or artifacts.
   uploaded.
 - With a `developer` token, nothing is uploaded: artifacts stay in the
   local cache.
+- With `--remote` in a workspace that names a Nix shell, a `ci` or `worker`
+  token also uploads the shell's *local* store paths, those no Nix binary
+  cache has, before the build is submitted, for workers to import (see
+  [Building in a Nix shell](remote-builds.md#building-in-a-nix-shell)):
+  each one's NAR as an object, and a record of its name, NAR hash, size and
+  references. The server checks every NAR against its record's NAR hash
+  (`sha256:` in Nix's base-32), size and digest, and refuses the whole
+  upload if one differs. A `developer` token can read the records but not
+  add them. Store paths count toward the size limit and are evicted least
+  recently used, like artifacts; one is used when a client uploads or
+  finds it, or a worker imports it.
 
 An upload lists each symbolic link of the artifact with its path and
 target, beside its files; the server checks the links as it checks files
