@@ -18,8 +18,8 @@ workspace {
 }
 ```
 
-A rule defined in `build/rules/protobuf.rules` is then used as
-`rule.protobuf`, a class in `build/rules/cxx.classes` as `class.<name>`, and
+A rule defined in `build/rules/pb.rules` is then used as
+`rule.pb`, a class in `build/rules/cxx.classes` as `class.<name>`, and
 a host program as `host.<name>`. Builtin rules shipped with Jolt, such as
 `rule.cxx.library`, are referenced the same way. A workspace definition
 with the same name as a builtin one is an error.
