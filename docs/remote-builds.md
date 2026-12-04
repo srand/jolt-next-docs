@@ -61,9 +61,12 @@ jolt build --remote --priority 5 app   # CI: a ci token allows up to 10
   scheduler gives it only to a worker that reports all of them: a go job
   with cgo, or a rust job that links with the configuration's C/C++
   toolchain, needs both; a rust job that cross-compiles also needs the C/C++
-  toolchain of the configuration `host`, which links its build scripts. A
-  job no worker can run fails after the scheduler's no-worker wait (60 s by
-  default) with an error naming the platform and toolchains.
+  toolchain of the configuration `host`, which links its build scripts:
+  one of the same kind and version as `host`'s, chosen among the workers
+  of the job's execution platform, not of your machine's. The identities
+  are listed in no particular order, and a worker must report all of them.
+  A job no worker can run fails after the scheduler's no-worker wait (60 s
+  by default) with an error naming the platform and toolchains.
 - **Output looks the same.** A worker's job line and output appear as for a
   local job, with the worker's paths replaced by your workspace's.
 - **Failures** follow the same policy as a local build: by default the

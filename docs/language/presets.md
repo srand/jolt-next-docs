@@ -31,6 +31,8 @@ task jolt.cli {
 
 `jolt.cli` compiles with the flags `["-freflection", "-pedantic"]`.
 
+Example: `examples/configs` in the Jolt repository applies one preset to two tasks.
+
 ## How preset values combine
 
 - A preset's values apply as if written first in the task's body, before

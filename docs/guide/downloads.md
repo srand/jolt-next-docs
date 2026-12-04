@@ -33,6 +33,8 @@ request (url, headers, body, ...) and the SHA-256, but not the
 configuration, so one download serves every configuration and later
 builds send no request at all.
 
+Example: `examples/downloads` in the Jolt repository downloads, patches and builds zlib, and checks out a git repository.
+
 ## Building a downloaded tree
 
 Read the tree from a task that requires the download, with

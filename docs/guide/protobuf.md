@@ -6,6 +6,8 @@ only generate code: a task assigns the use to a
 [result](../language/data-flow.md) and passes what it generates to a rule
 of the language, which compiles it. Nothing generated is checked in.
 
+Example: `examples/protobuf-rules` in the Jolt repository generates C++ and Go with gRPC, with an import served by a dependency.
+
 ## C++
 
 ```jolt
@@ -193,7 +195,11 @@ A `.proto` file's imports resolve only against the task's own import
 paths and those of the `proto` artifacts it sees. A `.proto` file of
 another task's directory that no such artifact publishes isn't readable
 by the job, even if the task requires that task: importing it fails the
-job with protoc's error, which names the import as not found.
+job with protoc's error, which names the import as not found. A wide
+import path doesn't change that: of the `.proto` files below its import
+paths, the job reads only those in the task's directory, so
+`import_paths = [".."]` reaches the files of other directories only
+through the `proto` artifacts the task sees.
 
 ## protoc and the plugins
 

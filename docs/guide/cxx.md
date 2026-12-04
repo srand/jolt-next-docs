@@ -7,6 +7,8 @@ tasks and each object is cached on its own. All their params start with
 `cxx.`; the [reference](../reference/builtin-rules.md#rulecxxlibrary)
 lists every one with its type and default.
 
+Example: `examples/cxx` in the Jolt repository builds a shared library with a private dependency, its tests and a program.
+
 ## A static library
 
 ```jolt

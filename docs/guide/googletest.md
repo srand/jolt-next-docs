@@ -4,6 +4,8 @@
 as a task of its own. A failing test fails the build, and every run leaves
 a JUnit XML report.
 
+Example: `examples/cxx` in the Jolt repository runs a googletest program with a `filter` param bound in the request.
+
 ```jolt
 # lib/jolt.build
 task lib.tests {

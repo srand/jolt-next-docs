@@ -218,4 +218,6 @@ passes `wrap_mode=nodownload`). Download its sources with
   a host program `rm` defined in the workspace (`host rm`) and granted
   with `use host.rm` in the task's use block.
 
+Example: `examples/cmake-meson` in the Jolt repository builds a small Meson project and uses it from a C++ program.
+
 Next: [Downloads](downloads.md).

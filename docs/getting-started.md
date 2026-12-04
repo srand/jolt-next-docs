@@ -246,3 +246,6 @@ The [command-line reference](reference/cli.md) lists every option.
 - [Files and syntax](language/files-and-syntax.md) starts the language
   tutorial.
 - [C and C++](guide/cxx.md) covers the builtin C/C++ rules in depth.
+- `examples/` in the Jolt repository holds a runnable workspace for each area,
+  from C++ libraries and googletest to Go, Rust, protobuf and container
+  images; its `README.md` lists them.

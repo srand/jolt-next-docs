@@ -12,6 +12,8 @@ container runtime, in three builtin rules:
 Jolt talks to registries with the OCI distribution API over HTTPS; no job
 gets network access.
 
+Example: `examples/oci` in the Jolt repository pulls, builds and pushes an image, and runs a program inside it.
+
 ## Pulling an image
 
 ```jolt
@@ -118,7 +120,10 @@ task's later use lines. Without a result they go into task scope as
 `rule.oci.build` receives them: it then builds for the pulled image's
 platform. A pull's own `name`, `digest` and `platform` come only from its
 use block, never from task scope, so two unassigned pulls in one task each
-pull the image their own block names, for their own platform.
+pull the image their own block names, for their own platform. The task
+has one image artifact, which the second pull's image replaces: the first
+pull's job runs only if a job that runs reads its image, as a
+`rule.oci.build` between the two does.
 
 A task that pulls an image and builds one publishes the built image,
 whichever use line comes first. Two pulls of one task under one name, or
@@ -222,10 +227,23 @@ task app.release {
 }
 ```
 
-The push job waits for the build's. A task that uses `rule.oci.push`
-with no image to push, because it requires no task with an image artifact
-and doesn't set `archive`, is an error, as is a ref that isn't
-`<registry>/<repository>:<tag>`.
+The push job waits for the build's. Without a result it works too: after
+an unassigned `rule.oci.build` or `rule.oci.pull` of the same task,
+`archive` defaults to the task's own image, not to the images of the tasks
+it requires:
+
+```jolt
+task app.release {
+  requires = [busybox]
+  use rule.oci.build { tags = ["registry.example/app:2.0"] }
+  use rule.oci.push
+}
+```
+
+A task that uses `rule.oci.push` with no image to push, because it
+requires no task with an image artifact, doesn't set `archive` and pulls
+or builds no image of its own before the push, is an error, as is a ref
+that isn't `<registry>/<repository>:<tag>`.
 
 With `--remote`, push jobs run on the client.
 

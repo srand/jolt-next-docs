@@ -48,7 +48,8 @@ library with one `cxx.archive` job, or a shared library with one
 It also provides `library` as a result for the later use lines of its
 task: the `files` of its `archive` artifact, or with `cxx.shared = true`
 those of its `shared` artifact, a list (`lib.library[0]`), or without an
-assigned result `cxx.library`.
+assigned result `cxx.library`. On Windows a shared library's `library` is
+the DLL and its import library, `[<name>.dll, <name>.lib]`, in that order.
 
 ## rule.cxx.executable
 
@@ -467,7 +468,9 @@ a later `rule.oci.build` receives: it gets the pulled image's platform,
 while a later `rule.oci.pull` gets none of them. A later
 `rule.oci.build` of the task finds the pulled image under its name in
 `FROM` either way, and its job waits for the pull's. Two pulls of one task
-under one name are an error naming both use lines.
+under one name are an error naming both use lines. A task has one `image`
+artifact: a second unassigned pull replaces the first's image with its
+own, so the first pull's job runs only if a job that runs reads its image.
 
 ## rule.oci.build
 
@@ -509,16 +512,20 @@ artifacts of the task's `requires`, with one `oci.push` job per image,
 which Jolt runs itself. A task pushes an image it builds itself by setting
 `archive` from the result of an earlier use line, as
 `img = use rule.oci.build` and `use rule.oci.push { archive = [img.archive] }`:
-the push job waits for the build. A push job is never looked up in a cache
-and publishes nothing: it runs in every build that requests the task.
-Having no image to push, because the task requires no task with an image
-artifact and doesn't set `archive`, is an error naming the task. Guide:
+the push job waits for the build. After an unassigned `rule.oci.pull` or
+`rule.oci.build` of the same task, which provides `oci.archive`, `archive`
+defaults to the task's own image instead, the one its `image` artifact
+holds, and doesn't receive that `oci.archive`. A push job is never looked
+up in a cache and publishes nothing: it runs in every build that requests
+the task. Having no image to push, because the task requires no task with
+an image artifact, doesn't set `archive` and pulls or builds no image of
+its own before the push, is an error naming the task. Guide:
 [Container images](../guide/containers.md).
 
 | Param | Task-scope address | Type | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `refs` | `oci.refs` | `list<string>` | `[]`, which is the tags of each image | The references to push to: `<registry>/<repository>:<tag>`. |
-| `archive` | `oci.archive` | `list<path>` | the archives of the `image` artifacts of the task's `requires` | The OCI image archives to push. |
+| `archive` | `oci.archive` | `list<path>` | the task's own image after an unassigned pull or build of the task; otherwise the archives of the `image` artifacts of the task's `requires` | The OCI image archives to push. |
 
 Credentials come from the registry's `auths` entry (`auth` or
 `identitytoken`) in `$DOCKER_CONFIG/config.json`, or else

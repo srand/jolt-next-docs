@@ -5,6 +5,8 @@ toolchain. The modules of `go.mod` are fetched by Jolt itself and checked
 against `go.sum`, so `go build` and `go test` run in the job's sandbox
 with the network off, and are cached like any other job.
 
+Example: `examples/go` in the Jolt repository builds a Go program and runs its tests.
+
 ## A go toolchain in the configuration
 
 A configuration names a go toolchain next to its C/C++ one, either the

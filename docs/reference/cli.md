@@ -29,6 +29,8 @@ with 0.
 | `@<config>` | The configuration; defaults to `default_config`. | `lib@linux-arm64-gcc` |
 | `:<output>` | (`jolt build` only) Only the job that declares this output. A part after `:` without `=` is an output. | `jolt.lib@linux-amd64-gcc:src/cli/main.cpp.o` |
 
+Example: `examples/requests` in the Jolt repository shows each part of a request, and `jolt inspect`.
+
 ## jolt build
 
 ```text
@@ -190,7 +192,7 @@ Parameters
 
 | Option | Meaning |
 | --- | --- |
-| `-v` | Also list each job the task instance declares, by kind and name, and, under `Cluster`, the scheduler, shared cache and `ca` the build uses, each with the file that set it: `jolt.workspace` or your [`client.conf`](workspace.md#clientconf-your-own-cluster). |
+| `-v` | Also list each job the task instance declares, by kind and name, and, under `Cluster`, the scheduler, shared cache and `ca` the build uses, each with the file that set it: `jolt.workspace` or your [`client.conf`](workspace.md#clientconf-your-own-cluster). A job of kind list (`googletest.list`, `go.list`, `rust.list`) is followed by the jobs it creates when it runs, if the local cache holds its result, each marked `(created by <list job>)`; otherwise by `(created when <list job> runs)`. The list job never runs. |
 | `-vv` | Also, for each job: inputs, outputs, command with placeholders, fingerprint, whether the local cache holds it, and every influence as fingerprinted. |
 | `-s <text>`, `--salt <text>` | Show fingerprints as `jolt build --salt <text>` would. Implies `-vv`. |
 | `--json` | Print one JSON document with everything `-vv` shows, the rule params with their origins, the per-file values, or the definitions (schema: `requirements/contracts/inspect.schema.json` in the Jolt repository). |

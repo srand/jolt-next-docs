@@ -67,6 +67,8 @@ jolt build hello
   downloads.
 - The [reference](reference/builtin-rules.md) lists every builtin rule
   param, workspace setting, keyword, function and command-line option.
+- `examples/` in the Jolt repository holds a runnable workspace for each
+  area; its `README.md` lists them.
 
 ## Status of this documentation
 

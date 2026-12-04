@@ -1,5 +1,7 @@
 # Configurations and toolchains
 
+Example: `examples/configs` in the Jolt repository builds one program in two configurations that differ in an attribute of their own.
+
 ## Configurations
 
 A **configuration** is a named set of attributes in `jolt.workspace` that

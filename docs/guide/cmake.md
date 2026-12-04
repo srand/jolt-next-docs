@@ -188,7 +188,11 @@ task png {
 
 If the project calls `find_package(ZLIB CONFIG REQUIRED)`, it finds the
 package `zlib` installed. Configure waits for its dependencies' `cmake`
-artifacts, and nothing else of theirs.
+artifacts, and nothing else of theirs. The `cmake` artifact is transitive,
+like `headers` and `archive`: if `png` requires a task that requires
+`zlib`, `CMAKE_PREFIX_PATH` lists `zlib`'s installed tree too, unless that
+task requires `zlib` privately (see
+[Artifacts](../language/artifacts.md)).
 
 With one job per edge, the configure job sees its dependencies' installed
 trees at fixed paths, the same on every machine
@@ -312,5 +316,7 @@ Every job runs in the sandbox like any job:
 | Generators | Ninja | Ninja or Unix Makefiles |
 | Resources | One command per edge job | `resources cmake { cpus = ... }`, 4 CPUs by default |
 | Good for | Most projects, and large projects you work on | Projects whose Ninja graph doesn't import |
+
+Example: `examples/cmake-meson` in the Jolt repository builds a small CMake project and uses it from a C++ program.
 
 Next: [Meson projects](meson.md).
