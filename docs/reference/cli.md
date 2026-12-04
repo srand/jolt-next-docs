@@ -222,12 +222,13 @@ jolt clean [--yes] [<request>...]
 - With requests: removes, for each task instance, its jobs' artifacts and
   include records from the local cache and its directory in `.jolt/out`.
   Its dependencies' artifacts stay.
-- Without: removes `.jolt/out`, `.jolt/log`, and every artifact and include
-  record in the local cache, which all your workspaces share. It first
-  prints the cache's size and directory and asks for confirmation.
+- Without: removes `.jolt/out`, `.jolt/log`, and every artifact, include
+  record and unpacked image (`root = task <image>`) in the local cache,
+  which all your workspaces share. It first prints the cache's size and
+  directory and asks for confirmation.
 
 It prints how much space it freed, and never removes an artifact that a
-running build holds.
+running build holds or an unpacked image that a running job uses.
 
 | Option | Meaning |
 | --- | --- |

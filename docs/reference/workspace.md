@@ -231,6 +231,7 @@ config cortex-m4-gcc {
 | `arch` | yes | `amd64`, `arm64`, `armv6m`, `armv7m`, `armv7em`, `armv8m.main`, `riscv32`, `riscv64`, `xtensa` |
 | `toolchain` | yes | A builtin toolchain (`gcc`, `clang`, `msvc`, `go`) or one the rules directory defines, or a list of them with at most one C/C++ toolchain and one go toolchain. |
 | `sysroot` | no | The sysroot passed to every compile and link. |
+| `root` | no | `task <task>[@<config>]`: the task whose image's root file system the configuration's jobs run in, built in host or the configuration after `@`. See [Running jobs inside an image](../guide/containers.md#running-jobs-inside-an-image). |
 | `exec { os, arch }` | when `os = "none"` | The execution platform; defaults to `os` and `arch`. |
 | any other name | no | Your own attribute, read as `config.<name>`. |
 

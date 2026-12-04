@@ -97,7 +97,10 @@ the job's execution platform and it has the job's toolchain (of its
 definition's version, if it sets one). Otherwise the job fails with an
 error naming what it needs and what the machine has. A
 [toolchain from a task](#a-toolchain-from-a-task) needs no installed
-toolchain, only the execution platform.
+toolchain, only the execution platform. Nor does a configuration with
+`root = task <image>`, whose jobs run inside the image and find their
+toolchain there; see
+[Running jobs inside an image](containers.md#running-jobs-inside-an-image).
 
 Dependencies inherit the configuration of the task that requires them.
 A `requires` entry or a tool can switch it, with `@<name>` or `@exec`,

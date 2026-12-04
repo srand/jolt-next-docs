@@ -238,3 +238,90 @@ the reference.
 archives of every required task as `deps.image.archive`. The digest of
 the image manifest is a file because, for an index, it is known only once
 the job has run.
+
+## Running jobs inside an image
+
+A configuration can run its jobs with an image's root file system as `/`,
+so that the tools a test or a build needs come from the image on every
+machine and worker, with nothing installed on them. Name the task that
+publishes the image with `root`:
+
+```jolt
+config py-env {
+  os        = "linux"
+  arch      = "amd64"
+  toolchain = "gcc"
+  root      = task py.env
+}
+```
+
+```jolt
+# images/jolt.build
+task py.env {
+  use rule.oci.pull
+  oci.image  = "docker.io/library/python"
+  oci.digest = "sha256:..."
+}
+```
+
+```jolt
+# tests/jolt.build
+task test {
+  use config.py-env
+  requires = [app@linux-amd64-gcc]
+  use rule.py.test
+}
+```
+
+The root task is built in the builtin configuration `host`, or in the
+configuration that `@<config>` names after it, `root = task
+py.env@linux-amd64-gcc`; never inside the image itself. Its image must be
+for the configuration's execution platform.
+
+Every job of a task instance in the configuration that runs a command then
+runs inside the image:
+
+- The image is `/`, read-only. Jolt unpacks its layers itself, once per
+  image digest, into the local cache, checking each layer's digest. The
+  unpacked image counts toward the cache's size limit and is evicted, least
+  recently used first, like an artifact, but never while a job runs in it;
+  `jolt clean` removes it. A job that needs it again unpacks it again.
+- The job's inputs, the dependency artifacts it reads, `${out}` and its
+  temp and home directories are mounted on top at their usual paths; the
+  temp directory is `/tmp`. Nothing else of the machine is visible.
+- Its environment starts from the image's `ENV`, its `PATH` included, then
+  gets `HOME`, `TMPDIR` and `USER` as every job does, and the variables the
+  recipe declares and its dependencies export. `LANG` and `TZ` are
+  `C.UTF-8` and `UTC` unless the image sets them.
+- Host programs (`${host.python3}`), system libraries and the
+  configuration's C/C++ toolchain are found inside the image, on its
+  `PATH` and its compiler's library directories. A toolchain definition's
+  drivers (`cxx = "/usr/bin/g++-13"`) are paths inside the image, and its
+  `version` is checked against the image's compiler.
+- Their identities are the image's digest and their paths inside it; Jolt
+  doesn't hash their contents. Every such job's fingerprint includes the
+  image's digest: another image runs the jobs again, and the same image
+  gives the same fingerprints on every machine.
+
+A task of another configuration that the test requires, such as `app`
+above, is built outside the image as usual, and the job reads its program
+like any dependency's artifact. A program that runs inside the image must
+work there: link it statically, or build it in the image's configuration.
+
+Jobs that Jolt runs itself, without a command (downloads, `oci.pull`,
+`oci.build`, ...), aren't affected by `root`.
+
+With `--remote`, such a job needs no toolchain of the workers: the
+scheduler places it by its execution platform only, and the worker fetches
+the image from the shared cache and unpacks it as the client would.
+
+Not yet supported inside an image: go and rust toolchains, and system
+libraries described by a pkg-config module.
+
+Errors:
+
+```
+test@py-env: the configuration "py-env" has root = task app, but the task "app" publishes no image: a root task publishes an image artifact, as rule.oci.pull and rule.oci.build do
+test@py-env: the configuration "py-env" runs its jobs on linux/amd64, but the image of its root task "py.env" is for linux/arm64
+jolt.workspace:5:3: the root tasks of the configurations form a cycle: "a", whose root task is built in "b", whose root task is built in "a"; a root task is built outside the configurations whose jobs run in its image
+```

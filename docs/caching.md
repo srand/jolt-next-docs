@@ -53,7 +53,9 @@ The local cache is per user and machine (`~/.cache/jolt` on Linux, or
 checkouts: a branch you built in one checkout is a hit in another. It
 evicts the least recently used artifacts when it grows past its limit (by
 default 10% of its file system, at most 100 GiB), and drops corrupt
-artifacts.
+artifacts. The images that jobs run in (`root = task <image>`), which it
+also holds unpacked, count toward the limit and are evicted the same way,
+except while a job runs in one.
 
 Each file's content hash is checked once, when it is stored (a file from
 the shared cache is also checked as it arrives), and the result is
@@ -266,5 +268,6 @@ hit, and the include record that matched for compiles; the build's
 requested task instances from the local cache, and their directories in
 `.jolt/out`; their dependencies stay. `jolt clean` alone removes `.jolt/out`,
 `.jolt/log` and the whole local cache, which all your workspaces share, so
-it asks first (`--yes` skips the question). Artifacts that a running build
-holds are never removed.
+it asks first (`--yes` skips the question), including the unpacked images
+that jobs run in. Artifacts that a running build holds, and images that a
+running job uses, are never removed.
