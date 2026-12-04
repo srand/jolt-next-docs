@@ -103,8 +103,8 @@ explains each part with examples.
 ## Types
 
 `string`, `bool`, `int`, `size`, `duration`, `path`, `list<T>`,
-`map<string, T>`. No null. Path members: `stem`, `ext`, `name`, `dir`.
-See [Types and values](../language/types.md).
+`map<string, T>`. No null. Path members: `stem`, `ext`, `name`, `dir`,
+which ignore a trailing `/` (`tree/`.name is `tree`). See [Types and values](../language/types.md).
 
 ## Operators
 

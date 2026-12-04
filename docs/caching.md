@@ -86,7 +86,12 @@ link counts zero bytes toward the cache's limit. Links are recreated as
 links wherever the artifact goes: in the local and shared caches, in
 `.jolt/out`, and in the sandbox of a job that reads it. Since a job that
 reads an artifact depends on the fingerprint of the job that wrote it,
-changing only a link's target rebuilds the readers. On Windows, where a
+changing only a link's target rebuilds the readers. A named artifact may
+name just a link, as `rule.cmake`'s `bin` artifact names
+`install/bin/protoc`, a link to `protoc-3.21.12.0`: wherever such a link
+is placed by name, as a tool's program, a dependency's file or in
+`.jolt/out`, what it names in the same job's artifact is placed beside it
+too, with every link of a chain. On Windows, where a
 worker may not be allowed to create links, a link is placed as a copy of
 what it names; fingerprints stay the same on every OS. See
 [Writing rules](rules/writing-rules.md) for what a link's target may be.

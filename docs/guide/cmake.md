@@ -56,7 +56,9 @@ would a `rule.cxx.library` task.
 - **`cmake.programs`** names programs the project installs in `bin`. They
   become a `bin` artifact, so the task can be a
   [tool](../rules/tools-and-hosts.md#tools): `${protoc}` runs
-  `install/bin/protoc`.
+  `install/bin/protoc`. A program installed as a link, as a target with
+  `VERSION` installs `protoc` as a link to `protoc-3.21.12.0`, is staged
+  with what it names.
 - **`cmake.options`** are cache entries, `NAME=VALUE` or
   `NAME:TYPE=VALUE`, passed after the rule's own entries so they can
   override them.

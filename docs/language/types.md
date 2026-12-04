@@ -62,6 +62,12 @@ A path has these members:
 Rules use them to name outputs after inputs, as in
 `outputs = ["${p.stem}.pb.cc", "${p.stem}.pb.h"]` for a file `p`.
 
+A trailing `/`, as a directory a job produces is named, is ignored by
+these members: for `tree/`, `name` and `stem` are `tree` and `ext` is
+empty; for `out/pkg.d/`, they are `pkg.d`, `pkg` and `.d`, and `dir` is
+`out`. The `dir` of a directory at the top of a job's output, such as
+`tree/`, is that job's whole output (below).
+
 Paths can also name files that a job produces, such as the generated
 sources a code generator provides to a C++ rule; those stay symbolic until
 the job runs. See [Rules and jobs](../rules/writing-rules.md).

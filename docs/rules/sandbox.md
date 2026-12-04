@@ -14,7 +14,9 @@ turn it off; a job whose sandbox can't be set up fails.
   default include and library directories, the configuration's sysroot,
   and the loader and shared libraries of the toolchain's programs (for a
   toolchain from a task or from Nix, see
-  [Configurations and toolchains](../guide/configurations.md));
+  [Configurations and toolchains](../guide/configurations.md)). Of the
+  machine's system library directories, though, only the toolchain's
+  runtime files ([below](#system-library-directories));
 - its declared [host programs](tools-and-hosts.md#host-programs) and their
   `dirs`;
 - for a link, the [system libraries](../guide/system-libraries.md) it
@@ -28,6 +30,38 @@ fails the job, even if its command exits with 0, with an error naming the
 job, each path and the kind of access (read, list, execute or write).
 Probing a path that doesn't exist at all is fine: the job just sees that
 it doesn't exist.
+
+### System library directories
+
+`/lib`, `/lib32`, `/lib64`, `/libx32`, `/usr/lib`, `/usr/lib32`,
+`/usr/lib64`, `/usr/libx32`, `/usr/local/lib` and `/usr/local/lib64`, and
+the directories directly in them, such as the multiarch directory
+`/usr/lib/x86_64-linux-gnu`, are the machine's **system library
+directories**, where every library the machine has installed lives. When
+the compiler reports one of them among its default library directories, a
+job reads of it only the toolchain's **runtime files**, the files that its
+toolchain's identity covers:
+
+- what the C and C++ drivers read when they link a minimal program, as an
+  executable and as a shared library, as their `-v` output and the
+  linker's `--trace` name them. With Ubuntu's gcc 15 and clang 21 that is,
+  from the system library directories, `Scrt1.o`, `crti.o`, `crtn.o`,
+  `libc.so` and the files it names (`libc.so.6`, `libc_nonshared.a` and the
+  loader `ld-linux-x86-64.so.2`), `libm.so` and the files it names
+  (`libm.so.6`, `libmvec.so.1`) and `libgcc_s.so.1`;
+- and, where the library directories hold them, `crt1.o`, `crti.o`,
+  `crtn.o`, `libc.so`, `libm.so`, `libm.a`, `libpthread`, `libdl`, `librt`,
+  `libutil`, `libresolv` and `libatomic` (`.so` and `.a`), `libstdc++.so`,
+  `libstdc++.a`, `libsupc++.a`, `libc++.so`, `libgcc.a`, `libgcc_s.so` and
+  `libgcc_eh.a`, each the first the compiler's `-print-file-name` finds.
+
+The compiler's own directories below them, such as gcc's
+`/usr/lib/gcc/x86_64-linux-gnu/16` or clang's `/usr/lib/llvm-21/lib`, it
+reads whole: that is where clang finds the GCC installation whose
+libstdc++ it uses. Any other library of a system library directory, such
+as `libz.so`, a job links only as a
+[system library](../guide/system-libraries.md) it requires: a link with
+`cxx.libs = ["z"]` doesn't find it.
 
 ## What a job can write
 

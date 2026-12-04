@@ -107,7 +107,12 @@ per edge that the targets and the install need; one **`meson.edge`** job
 per edge, such as `libpix.a.p/a.c.o` and `libpix.a`; and a
 **`meson.install`** job, which runs `meson install` on what they built.
 Edges that run `meson --internal`, as for a shared library's symbols, run
-the `meson` of the machine that runs the job.
+the `meson` of the machine that runs the job. `meson setup` writes a shared
+library's versioned names, for `version` or `soversion` (`libfoo.so` and
+`libfoo.so.1` to `libfoo.so.1.2.3`), as links in the build directory before
+the library exists; they aren't part of the configure job's artifact, which
+only records them, and the job that links the library makes them after its
+command, so that the links and the library are in one artifact.
 
 A changed source reruns only the edges that compile and link it; a changed
 header only the compiles that read it. The import job fails, naming the
