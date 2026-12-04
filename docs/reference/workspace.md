@@ -160,7 +160,7 @@ workspace {
 
 | Key | Meaning |
 | --- | --- |
-| `url` | An absolute `https://` URL of a `.tar`, `.tar.gz`, `.tgz` or `.zip` archive. |
+| `url` | An absolute `https://` URL of a tar or zip archive: `.tar`, `.tar.gz`, `.tgz`, `.tar.xz`, `.txz`, `.tar.bz2`, `.tbz2`, `.tbz`, `.tar.zst`, `.tzst`, `.tar.lz4` or `.zip`. |
 | `sha256` | The SHA-256 of the archive's bytes, as 64 lower-case hexadecimal characters. |
 
 Both keys are required. A `url` that isn't `https://`, a missing or

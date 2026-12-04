@@ -113,7 +113,7 @@ A `job` block declares one job:
 | --- | --- |
 | `inputs` | The workspace files the command reads, and files that other jobs produce. |
 | `outputs` | The files the command writes, relative to the job's output directory `${out}`. An entry ending in `/` is a directory. |
-| `run` | The command, as a list with one argument per element. |
+| `run` | The command, as a list with one argument per element; or Python, `python [<script>, <arg>, ...]` or `python { <code> }`, which gets the rule's values as globals (see [Python jobs](python.md)). |
 | `candidates` | Files the command may read, of which it reads only some; see [Candidates and depfile](#candidates-and-depfile). |
 | `depfile` | The dependency file, relative to `${out}`, in which the command names the candidates it read. |
 | `resources` | A block with the job's CPUs, memory and time limit; see [Resources](resources.md). |

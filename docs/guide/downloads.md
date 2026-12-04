@@ -127,9 +127,26 @@ task license {
 }
 ```
 
-With `http.extract = true` (the default), the file name must end with
-`.tar`, `.tar.gz`, `.tgz` or `.zip`; anything else is an error that says
-to set `http.extract = false`. `http.filename` names the file when the
+With `http.extract = true` (the default), the file name decides how it is
+unpacked, without any host program:
+
+| Extension | Unpacked as |
+| --- | --- |
+| `.tar` | a tar archive, into `tree/` |
+| `.tar.gz`, `.tgz` | a gzip-compressed tar archive |
+| `.tar.xz`, `.txz` | an xz-compressed tar archive |
+| `.tar.bz2`, `.tbz2`, `.tbz` | a bzip2-compressed tar archive |
+| `.tar.zst`, `.tzst` | a zstd-compressed tar archive |
+| `.tar.lz4` | an lz4-compressed tar archive (LZ4 frames) |
+| `.zip` | a zip archive |
+| `.gz`, `.xz`, `.bz2`, `.zst`, `.lz4` | a single compressed file, decompressed to `tree/<name without the extension>` |
+
+The longest matching extension decides: `a.tar.gz` is a compressed tar
+archive, not a single file. A single file is decompressed as it is, so
+`http.strip` doesn't apply to it. Any other name is an error that lists
+these extensions and says to set `http.extract = false`. A file that
+isn't in the format of its extension (a gzip file named `lib.tar.xz`)
+fails the job, naming the format. `http.filename` names the file when the
 last segment of the URL's path (without its query) isn't its name.
 
 ## POST requests
@@ -190,8 +207,6 @@ shown like other jobs, by its file name:
 ```text
 succeeded protobuf_src@linux-amd64-gcc http protobuf-cpp-3.21.12.tar.gz (3.1 s)
 ```
-
-Archives compressed with xz, bzip2 or zstd aren't supported yet.
 
 ## Git repositories
 

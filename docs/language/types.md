@@ -13,6 +13,11 @@ Every value in a recipe has one of these types:
 | `list<T>` | `["a.cpp", "b.cpp"]`, `[]` | All elements of one type `T`. |
 | `map<string, T>` | `{ LEVEL = "2" }`, `{ "Accept" = "application/zip" }`, `{}` | Keys are strings; entries are ordered by key. |
 
+A rule's param may also have the type `tool`, whose value is a program
+for the rule's commands: `host.<name>` or `task <task>[@<config>]`. It is a
+type of rule params only, not of task params or list elements; see
+[Tool params](../rules/tools-and-hosts.md#tool-params).
+
 There is no null value: a param either has a default or must be set.
 
 Decimal size units are an error that suggests the binary unit

@@ -135,6 +135,18 @@ On Linux, a job also gets:
 
 None of this is part of a job's fingerprint.
 
+## Dependency artifacts
+
+A job reads the artifacts of its dependencies where its command names
+them, below its own staging directory (`deps/<fingerprint>/` and
+`deps/<config>/<task>/<artifact>/`). On Linux these are read-only views of
+the local cache's own copy, mounted in the job's sandbox: staging an
+artifact costs the same however many files it holds, writes nothing per
+file, and many jobs share one copy. A job that tries to write into one
+gets a read-only file system error, and the cache's copy stays as it was.
+On macOS and Windows each job gets its own copy instead, cloned where the
+file system can.
+
 ## Paths in the artifacts
 
 Jobs see the real paths of the machine that runs them, but the C/C++

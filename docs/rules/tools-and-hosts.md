@@ -56,6 +56,59 @@ no `bin` artifact; a job uses `${<name>}` and the artifact has no
 program (the error lists the ones there are); a program names no file or
 more than one.
 
+## Tool params
+
+A param of the type `tool` makes the program a parameter of the rule, so
+that each task chooses it: a host program by default, or the program of a
+task.
+
+```jolt
+rule idl.gen {
+  param idlc: tool = host.idlc
+  param idls: list<path>
+  job {
+    inputs  = idls
+    outputs = ["gen/"]
+    run     = ["${idlc}", "--out=${out}/gen"] + idls
+  }
+}
+```
+
+```jolt
+task api {
+  use rule.idl.gen { idls = ["api.idl"] }
+  idl.idlc = task idlc@exec        # or, for this use only: idlc = task idlc@exec
+}
+```
+
+- The value is `host.<name>`, a host program (below), or
+  `task <task>[@<config>]`, written as on a `tool` line. Like any param it
+  may have a default, and a task sets it in task scope as
+  `<family>.<name>` or by its short name in the use block; `inherit`,
+  presets and `from` apply to it as to other params.
+- `${<name>}` runs the program. A host program works as if the rule had
+  `use host.<name>`: `${<name>}` is `${host.<name>}`, resolved on the
+  machine that runs the job, and `${<name>.<program>}` is an error. A task
+  works as a `tool` line naming it: its `bin` artifact is staged,
+  `${<name>.<program>}` runs one of its named programs, and the jobs wait
+  for the jobs that produce the artifact. Without `@<config>`, the task is
+  built in the configuration of the task that uses the rule.
+- A job gets the host programs and tools of the tool params its command
+  runs, and no others: a plugin that a job doesn't run isn't needed on the
+  machine, and isn't part of its fingerprint.
+- The param counts in the job's fingerprint by the program it gives the
+  job (the host program's identity, or the tool's fingerprint), not by
+  its address.
+- Errors: a value of another type, such as the string `"idlc"`, is the
+  usual type error with the expected type `tool`; `host.<name>` or `task ...`
+  where another type is expected is the same error with the actual type
+  `tool`; a host program that isn't defined, and a task that doesn't
+  exist, are errors naming them. A tool param's task without a `bin`
+  artifact, or without the program a job runs, is an error naming the
+  param, the task and where the value was set. `tool` is not a type of a
+  task's, component's or class's params, nor an element type of a list or
+  map, and a rule can't have a `tool` line and a param of the same name.
+
 A tool task built with `rule.cmake`:
 
 ```jolt
@@ -138,8 +191,10 @@ The jobs of the rule may run the program: it is on their `PATH`, its
 `dirs` are readable, and its identity is part of their fingerprints.
 
 Jolt ships builtin host programs that `rule.cmake` uses: `cmake` (with
-`dirs = ["../share/cmake-*"]`), `ninja` and `make`. A workspace may not
-define a host program with one of those names.
+`dirs = ["../share/cmake-*"]`), `ninja` and `make`; and those of the
+protobuf rules: `protoc` (with `dirs = ["../include"]`, its well-known
+types), `grpc_cpp_plugin`, `protoc-gen-go` and `protoc-gen-go-grpc`. A
+workspace may not define a host program with one of those names.
 
 A host program is a dependency on the machine, not on the workspace: the
 machine that runs the job must have it. Prefer a tool built by a task, or

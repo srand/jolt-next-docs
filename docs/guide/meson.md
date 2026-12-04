@@ -50,6 +50,10 @@ installed `include/` and links the installed `libpix.a`, as it would a
   `shared = true` the `shared` artifact, `lib<name>.so` copied beside the
   executables that link it. A library listed here that the install doesn't
   produce fails the build, naming the missing file.
+- **`pkgconfig`**, in place of `libs`, names pkg-config modules the project
+  installs; the task's libraries and their link order come from them, as
+  for [CMake projects](cmake.md#libraries-from-pkg-config-modules):
+  `use rule.meson { pkgconfig = ["glib-2.0"] }`.
 - **`programs`** names programs the project installs in `bin`. They become
   a `bin` artifact, so the task can be a
   [tool](../rules/tools-and-hosts.md#tools).

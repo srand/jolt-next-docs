@@ -2,7 +2,7 @@
 
 A builtin rule declares its params by short names, such as `sources`. Its
 family is the first part of its name: `cxx`, `cmake`, `meson`, `http`,
-`patch`, `git`, `googletest` or `oci`. A task sets a param in task scope by its task-scope
+`patch`, `git`, `googletest`, `oci`, `go`, `rust` or `protobuf`. A task sets a param in task scope by its task-scope
 address `<family>.<name>` (`cxx.sources`), which every rule of the family
 the task uses receives, and in a `use rule.<name> { ... }` block by its
 short name (`sources`), for that rule only. The tables list both. See
@@ -79,6 +79,7 @@ Builds and installs a CMake project. Guide:
 | `targets` | `cmake.targets` | `list<string>` | `[]` (the default target) | The targets to build. |
 | `shared` | `cmake.shared` | `bool` | `false` | `BUILD_SHARED_LIBS`, and whether `cmake.libs` are shared libraries. |
 | `libs` | `cmake.libs` | `list<string>` | `[]` | The libraries the project installs, by `-l` name. |
+| `pkgconfig` | `cmake.pkgconfig` | `list<string>` | `[]` | pkg-config modules the project installs that name its libraries, in place of `cmake.libs` (see below). Not with `cmake.libs` or `cmake.shared = true`. |
 | `programs` | `cmake.programs` | `list<string>` | `[]` | The programs the project installs in `bin`. |
 
 With `cmake.opaque = true`, the `cmake` job asks for 4 CPUs
@@ -95,7 +96,7 @@ the `cmake.install` job:
 | --- | --- | --- |
 | `cmake` | `prefix`: `install/` | always; transitive |
 | `headers` | `incpaths = [install/include]`, `defines = []`; a task's `export headers` adds to them | always; transitive |
-| `archive` | `files`: `install/lib/lib<name>.a` for each of `cmake.libs`, in order; `libs = []` | `cmake.shared = false`; transitive |
+| `archive` | `files`: `install/lib/lib<name>.a` for each of `cmake.libs`, in order, or, with `cmake.pkgconfig`, `jolt-pkgconfig.libs` (below); `libs = []` | `cmake.shared = false`; transitive |
 | `shared` | `files`: `lib<name>.so` for each of `cmake.libs`, copied to the top of the artifact; `runtime`: those of its shared dependencies | `cmake.shared = true` |
 | `bin` | `program`: `install/bin/<first of cmake.programs>`; `programs`: a map from each name to `install/bin/<name>`; `files`: each `install/bin/<name>` | `cmake.programs` isn't empty |
 
@@ -104,6 +105,22 @@ with `r = use rule.cmake`, `r.install / "include/eigen3"` names a directory
 of the installed tree ([path operator](../language/types.md#the-path-operator)).
 Without an assigned result, it is `cmake.install` for the task's later use
 lines.
+
+With `cmake.pkgconfig`, the task's libraries and their link order come
+from the pkg-config modules the project installs. After the install step,
+the `cmake` or `cmake.install` job resolves them together as
+`pkg-config --static --libs` would, with Jolt's own pkg-config: in its own
+`install/lib/pkgconfig` and `install/share/pkgconfig` first, then in those
+of its `rule.cmake` and `rule.meson` dependencies and the modules of its
+system libraries, so that `Requires` and `Requires.private` are followed
+across dependencies. Of the `-l` names it gives, in its order, a library in
+the task's own `install/` is one of the task's libraries; one in a
+dependency's install tree is left to that dependency's artifact; any other,
+such as `pthread`, is linked by its `-l` name after them, with the task's
+other link flags. The job writes the list to `jolt-pkgconfig.libs`, which
+the `archive` artifact names, and a link that reads it links those
+libraries in its place. A module it doesn't find fails the job, naming the
+module.
 
 ## rule.meson
 
@@ -124,6 +141,7 @@ Builds and installs a Meson project. Guide:
 | `targets` | `meson.targets` | `list<string>` | `[]` (the default targets) | The targets to build. |
 | `shared` | `meson.shared` | `bool` | `false` | `default_library=shared` or `static`, and whether `meson.libs` are shared libraries. |
 | `libs` | `meson.libs` | `list<string>` | `[]` | The libraries the project installs, by `-l` name. |
+| `pkgconfig` | `meson.pkgconfig` | `list<string>` | `[]` | pkg-config modules the project installs that name its libraries, in place of `meson.libs`, as for [rule.cmake](#rulecmake). Not with `meson.libs` or `meson.shared = true`. |
 | `programs` | `meson.programs` | `list<string>` | `[]` | The programs the project installs in `bin`. |
 
 With `meson.opaque = true`, the `meson` job asks for 4 CPUs
@@ -136,7 +154,7 @@ that the task grants with `use host.<name>` in its use block, as
 | --- | --- | --- |
 | `meson` | `prefix`: `install/` | always; transitive |
 | `headers` | `incpaths`: `install/include/`; `defines = []` | always; transitive |
-| `archive` | `files`: `install/lib/lib<name>.a` for each of `meson.libs`, in order; `libs = []` | `meson.shared = false`; transitive |
+| `archive` | `files`: `install/lib/lib<name>.a` for each of `meson.libs`, in order, or, with `meson.pkgconfig`, `jolt-pkgconfig.libs`, as for rule.cmake; `libs = []` | `meson.shared = false`; transitive |
 | `shared` | `files`: `lib<name>.so` for each of `meson.libs`, copied to the top of the artifact; `runtime`: those of its shared dependencies | `meson.shared = true` |
 | `bin` | `program`: `install/bin/<first of meson.programs>`; `programs`: a map from each name to `install/bin/<name>`; `files`: each `install/bin/<name>` | `meson.programs` isn't empty |
 
@@ -158,7 +176,7 @@ unpack it. Guide: [Downloads](../guide/downloads.md).
 | `headers` | `http.headers` | `map<string, string>` | `{}` | Request headers. No credential headers. |
 | `body` | `http.body` | `string` | `""` | The request body. `rule.http.post` only. |
 | `redirect` | `http.redirect` | `string` in `follow`, `error` | `follow` | Follow up to 10 redirects, or fail on one. |
-| `extract` | `http.extract` | `bool` | `true` | Unpack the file (`.tar`, `.tar.gz`, `.tgz`, `.zip`). |
+| `extract` | `http.extract` | `bool` | `true` | Unpack the file: a tar archive (`.tar`, `.tar.gz`, `.tgz`, `.tar.xz`, `.txz`, `.tar.bz2`, `.tbz2`, `.tbz`, `.tar.zst`, `.tzst`, `.tar.lz4`) or `.zip` into `tree/`; a single `.gz`, `.xz`, `.bz2`, `.zst` or `.lz4` file to `tree/<name without the extension>`. |
 | `strip` | `http.strip` | `int` | `0` | Leading path parts to drop from each archive entry. |
 | `filename` | `http.filename` | `string` | the last segment of the URL's path, without its query | The name the file is stored and recognized under. |
 
@@ -304,6 +322,57 @@ and `go.report`. Guide, with the params: [Go programs](../guide/go.md).
 `rule.go.executable` also provides `program` as a result for the later
 use lines of the task.
 
+## rule.rust.executable and rule.rust.test
+
+Build a Rust program and run Rust tests with the configuration's rust
+toolchain, over the jobs `rust.crates`, `rust.build`, `rust.test`,
+`rust.list` and `rust.report`. Guide, with the params:
+[Rust programs](../guide/rust.md).
+
+| Rule | Artifact | Fields | Transitive |
+| --- | --- | --- | --- |
+| `rule.rust.executable` | `bin` | `program`: the binary | no |
+| `rule.rust.executable`, `rule.rust.test` | `crates` | `dir = crates/`: the crates of `Cargo.lock`, vendored | no |
+| `rule.rust.test` | `report` | `files`: `<task>.xml` | no |
+
+`rule.rust.executable` also provides `program` as a result for the later
+use lines of the task.
+
+## rule.protobuf.cxx, rule.protobuf.go and rule.protobuf.rust
+
+Generate C++, Go or Rust from `.proto` files with one `protobuf.generate` job
+that runs protoc for all of `protos`; they compile nothing. A task assigns
+the use to a result and passes it to a rule of the language. Guide, with
+an example: [Protocol buffers](../guide/protobuf.md).
+
+| Param | Task-scope address | Type | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `protos` | `protobuf.protos` | `list<path>` | required | The `.proto` files to generate code for; empty is an error naming the task. |
+| `import_paths` | `protobuf.import_paths` | `list<path>` | the directories of `protos` | protoc's `-I` directories, to which the `incpaths` of the dependencies' `proto` artifacts are added. |
+| `grpc` | `protobuf.grpc` | `bool` | `false` | Also generate gRPC services. |
+| `protoc` | `protobuf.protoc` | `tool` | `host.protoc` | The protoc that runs. |
+| `grpc_cpp_plugin` | `protobuf.grpc_cpp_plugin` | `tool` | `host.grpc_cpp_plugin` | `rule.protobuf.cxx`: the gRPC plugin, run with `grpc = true`. |
+| `package` | `protobuf.package` | `path` | required | `rule.protobuf.go`: the directory of the Go module the generated files belong to, relative to the recipe. |
+| `protoc-gen-go` | `protobuf.protoc-gen-go` | `tool` | `host.protoc-gen-go` | `rule.protobuf.go`: Go's plugin. |
+| `protoc-gen-go-grpc` | `protobuf.protoc-gen-go-grpc` | `tool` | `host.protoc-gen-go-grpc` | `rule.protobuf.go`: Go gRPC's plugin, run with `grpc = true`. |
+| `protoc-gen-prost` | `protobuf.protoc-gen-prost` | `tool` | `host.protoc-gen-prost` | `rule.protobuf.rust`: prost's plugin. |
+| `protoc-gen-tonic` | `protobuf.protoc-gen-tonic` | `tool` | `host.protoc-gen-tonic` | `rule.protobuf.rust`: tonic's gRPC plugin, run with `grpc = true`. |
+
+| Rule | Result fields |
+| --- | --- |
+| `rule.protobuf.cxx` | `sources`: the `.pb.cc` (and `.grpc.pb.cc`) files; `headers`: the `.pb.h` (and `.grpc.pb.h`) files; `incpaths`: their directory |
+| `rule.protobuf.go` | `sources`: `<package>/<name>.pb.go` (and `<name>_grpc.pb.go`), by their paths below the module |
+| `rule.protobuf.rust` | `dir`: the directory `rust/` of the generated `.rs` files, one per protobuf package (`<package>.rs`, and `<package>.tonic.rs` with gRPC), for `rule.rust.executable`'s and `rule.rust.test`'s `generated` |
+
+| Artifact | Fields | Transitive |
+| --- | --- | --- |
+| `proto` | `files`: `protos`; `incpaths`: `import_paths` | no |
+
+The fingerprint of a `protobuf.generate` job covers its `.proto` files,
+those of its dependencies' `proto` artifacts and those below its import
+paths, which it may import, the params, and the identities of protoc and
+of the plugins it runs.
+
 ## rule.oci.pull
 
 Fetches an image pinned by its digest with one `oci.pull` job, which
@@ -324,6 +393,20 @@ image archive. Guide: [Container images](../guide/containers.md).
 The fingerprint covers `oci.image`, `oci.digest` and
 `oci.platform`, not `oci.name`.
 
+It also provides the image's fields as a result for the later use lines
+of its task: `archive` (the path of `<task>.oci.tar`), `name`, `digest`
+(the path of `<task>.digest`) and `platform`. Without an assigned result
+they are `oci.archive`, `oci.name`, `oci.digest` and `oci.platform`, which
+the later rules of the family `oci` receive: a later `rule.oci.build`
+gets the pulled image's platform. A later `rule.oci.build` of the task
+finds the pulled image under its name in `FROM` either way, and its job
+waits for the pull's. A provided value of another type than the param
+that would receive it, such as `oci.digest`, a path, for a second
+`rule.oci.pull`'s `digest`, is an error, and two pulls of one task under
+one name are an error naming both use lines: assign the earlier pull to a
+result (`base = use rule.oci.pull { ... }`) to keep its fields out of task
+scope.
+
 ## rule.oci.build
 
 Assembles an image from a Dockerfile, without a container runtime: one
@@ -340,12 +423,18 @@ Assembles an image from a Dockerfile, without a container runtime: one
 | `target` | `oci.target` | `string` | `""`, the last stage | The stage to build. |
 | `platform` | `oci.platform` | `string` | `""`, which is the configuration's `<os>/<arch>` | The image's platform. |
 | `tags` | `oci.tags` | `list<string>` | `[]`, which is `[<task name>]` | The image's tags; an empty list set by the task is an error. |
-| `compression` | `oci.compression` | `string` in `none`, `gz`, `bz2`, `xz` | `"none"` | `gz` writes `<task>.oci.tar.gz`; `bz2` and `xz` aren't supported yet. |
+| `compression` | `oci.compression` | `string` in `none`, `gz`, `bz2`, `xz`, `zst`, `lz4` | `"none"` | Compresses the whole archive with gzip, bzip2, xz, zstd or lz4: `<task>.oci.tar.<compression>`. |
 | `extract` | `oci.extract` | `bool` | `false` | Publish the root file system `rootfs/` instead of an archive. |
 
 | Artifact | Fields | Transitive |
 | --- | --- | --- |
-| `image` | `archive`: `[<task>.oci.tar]` (or `.oci.tar.gz`), or with `oci.extract`, `rootfs`: `[rootfs/]`; `digest`: `[<task>.digest]`; `tags`; `platform` | no |
+| `image` | `archive`: `[<task>.oci.tar]` (or `.oci.tar.<compression>`), or with `oci.extract`, `rootfs`: `[rootfs/]`; `digest`: `[<task>.digest]`; `tags`; `platform` | no |
+
+`FROM` names `scratch`, an earlier stage, an image of a direct
+dependency (the `name` of a pulled image or a tag of a built one), or the
+name of an image a `rule.oci.pull` on an earlier use line of the same
+task pulls. In a task that pulls an image and builds on it, the image
+artifact is the built image's: it has no `name`.
 
 ## rule.oci.push
 
@@ -372,6 +461,10 @@ artifact.
 | `ninja` | `host ninja` |
 | `make` | `host make` |
 | `meson` | `host meson { dirs = ["../lib/python*"] }`; its jobs may also read and run the interpreter its `#!` line names, with that interpreter's `lib/<name>*` directories |
+| `protoc` | `host protoc { dirs = ["../include"] }`, with the well-known types |
+| `grpc_cpp_plugin` | `host grpc_cpp_plugin` |
+| `protoc-gen-go` | `host protoc-gen-go` |
+| `protoc-gen-go-grpc` | `host protoc-gen-go-grpc` |
 
 ## Artifacts any task can export
 

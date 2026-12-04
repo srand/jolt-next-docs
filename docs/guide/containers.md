@@ -75,7 +75,7 @@ Supported instructions:
 
 | Instruction | What it does |
 | --- | --- |
-| `FROM` | `scratch`, an earlier stage (`AS <name>`), or an image a task in `requires` provides: the `name` of a `rule.oci.pull` image or a tag of a `rule.oci.build` image. Nothing is pulled. |
+| `FROM` | `scratch`, an earlier stage (`AS <name>`), an image a task in `requires` provides (the `name` of a `rule.oci.pull` image or a tag of a `rule.oci.build` image), or the `name` of an image a `rule.oci.pull` on an earlier use line of the same task pulls. Nothing is pulled. |
 | `COPY`, `ADD` | Files and directories of the context (`oci.context`, by default the recipe's directory), or of an earlier stage with `COPY --from=<stage>`; `--chown=<uid>:<gid>` as numbers and `--chmod=<octal>`. `ADD` also unpacks a local tar archive (plain or gzip); it fetches nothing. |
 | `ENV`, `ARG`, `LABEL`, `WORKDIR`, `USER`, `ENTRYPOINT`, `CMD`, `EXPOSE`, `VOLUME`, `STOPSIGNAL` | Set the image's configuration. `ARG`s take `oci.buildargs`. |
 
@@ -85,8 +85,41 @@ built is an error naming its line. So are `HEALTHCHECK`, `ONBUILD`,
 its base image or from files other tasks build: copy a program another
 task links, rather than compiling it in the image.
 
-A `FROM` that names an image no task in `requires` provides is an error
-naming the Dockerfile's line, before anything runs.
+A `FROM` that names an image no task in `requires` provides, and that the
+task doesn't pull on an earlier use line, is an error naming the
+Dockerfile's line, before anything runs.
+
+### Pulling and building in one task
+
+A task can pull its base image itself:
+
+```jolt
+task app.image {
+  base = use rule.oci.pull {
+    image  = "docker.io/library/busybox"
+    digest = "sha256:7b3ccabffc97de872a30dfd234fd972a66d247c8cfc69b0550f276481852627c"
+    name   = "busybox:1.36"
+  }
+  use rule.oci.build {
+    tags = ["registry.example/app:1.0"]
+  }
+}
+```
+
+The `FROM busybox:1.36` of the Dockerfile names the pulled image: the
+build's job waits for the pull's and reads its archive, and pulls
+nothing. The task's image artifact is the built image, without the pulled
+image's `name`.
+
+`rule.oci.pull` provides the image's `archive`, `name`, `digest` and
+`platform` as the fields of its result, `base.name` and so on, for the
+task's later use lines. Without a result they go into task scope as
+`oci.archive`, `oci.name`, `oci.digest` and `oci.platform`, where the
+later rules of the family `oci` receive them: a later `rule.oci.build`
+then builds for the pulled image's platform, and a second
+`rule.oci.pull` would receive the first's `name` and `digest`. That is an
+error (two images of one task under one name, or `oci.digest`, a path,
+for the `digest` string), so give each pull but the last a result.
 
 ### Stages
 
@@ -105,8 +138,10 @@ doesn't need gets no job.
   `<os>/<arch>`.
 - `oci.labels` and `oci.annotations`: added to the image's configuration
   and manifest.
-- `oci.compression = "gz"`: the archive is `<task>.oci.tar.gz`. `bz2` and
-  `xz` aren't supported yet.
+- `oci.compression`: `gz`, `bz2`, `xz`, `zst` or `lz4` compresses the
+  whole archive with gzip, bzip2, xz, zstd or lz4 (LZ4 frames); the
+  archive is then `<task>.oci.tar.<compression>`, for example
+  `app.oci.tar.zst`, which the `zstd` tool decompresses.
 - `oci.extract = true`: the artifact holds the image's root file system,
   `rootfs/`, instead of an archive. Its empty directories stay, empty,
   and its symbolic links stay links. A
@@ -197,7 +232,7 @@ the reference.
 | `name` | `rule.oci.pull` only: the name Dockerfiles use, `name` or else `image` |
 | `tags` | `rule.oci.build` only: the image's tags |
 | `rootfs` | `rule.oci.build` with `oci.extract = true`, instead of `archive`: `[rootfs/]` |
-| `platform` | `rule.oci.pull` only: the image's platform |
+| `platform` | the image's platform |
 
 `archive` and `digest` are lists of one path, so that a rule reads the
 archives of every required task as `deps.image.archive`. The digest of

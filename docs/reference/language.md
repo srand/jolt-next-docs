@@ -64,6 +64,7 @@ explains each part with examples.
 | `switch <expr> { case <v>[, <v>...] { ... } ... [default { ... }] }` | anywhere statements are allowed | Chooses statements. |
 | `for each <x> in <list> { ... }` | rule | Repeats its body for each element. |
 | `job [<kind>] { ... }` | rule | Declares a job: plain (`inputs`, `outputs`, `run`, and optionally `candidates` and `depfile`) or a primitive kind such as `cxx.compile`. |
+| `run = python [<script>, <arg>, ...]`, `run = python { <code> }` | plain job | The job's command as a Python script or inline Python code, with the rule's values as globals and module `jolt` ([Python jobs](../rules/python.md)). The inline code ends at the `}` that closes it outside Python's strings and comments. |
 | `resources [<kind>] { ... }` | job, task | `cpus`, `memory`, `timeout`. In a task, optionally for one job kind. |
 | `tool <name> = task <task>[@<config>]` | rule | Makes a task's program available as `${<name>}`. |
 | `provides <name> += <list>` | rule | Provides a value by short name: the field `<result>.<name>` of an assigned use, or else added to the task-scope value `<family>.<name>` of the rule's own family for the use lines that follow. |

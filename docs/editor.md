@@ -31,7 +31,9 @@ does so out of the box.
 - **Go to definition** of a task, rule, class, host program or system
   library, and from a path in a recipe to that file.
 - **Formatting**, exactly as `jolt fmt` formats. A document with a syntax
-  error isn't formatted; the error is reported instead.
+  error isn't formatted; the error is reported instead. The code of a
+  `python { ... }` block is left as written
+  ([Python jobs](rules/python.md)).
 
 The server never runs a job, a host program or anything else, and never
 changes `.jolt` or the cache.
@@ -42,7 +44,8 @@ The extension is in `editors/vscode` of the Jolt repository. It doesn't
 include Jolt: it runs the `jolt` on your `PATH`, or the one the
 `jolt.path` setting names, as `jolt lsp`. Syntax highlighting works even
 without Jolt; everything else needs it, and the extension shows one error
-naming `jolt.path` if it can't run it.
+naming `jolt.path` if it can't run it. The code of a `python { ... }` block
+is highlighted as Python, with VS Code's Python grammar.
 
 ```sh
 cd editors/vscode

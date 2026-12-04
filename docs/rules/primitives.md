@@ -52,6 +52,8 @@ built from them.
 | `googletest.list`, `googletest.suite`, `googletest.report` | The jobs of `rule.googletest.run` with `googletest.parallel = true`: list the program's test cases and create one `googletest.suite` job per test suite, which runs the suite's listed test cases, and merge their reports, without a command. |
 | `go.build`, `go.test`, `go.list`, `go.report` | The jobs of `rule.go.executable` and `rule.go.test`: build a Go program, run Go tests, list the packages with tests and create one `go.test` job per package, and merge their reports without a command. See [Go programs](../guide/go.md). |
 | `go.modules` | Fetches the modules a Go module's `go.sum` lists from the module proxy, checks them against `go.sum` and writes them as a module cache, without a command or sandbox. |
+| `rust.build`, `rust.test`, `rust.list`, `rust.report` | The jobs of `rule.rust.executable` and `rule.rust.test`: build a Rust binary, run Rust tests, list the workspace's packages and create one `rust.test` job per package, and merge their reports without a command. See [Rust programs](../guide/rust.md). |
+| `rust.crates` | Fetches the crates a Cargo workspace's `Cargo.lock` locks from crates.io, checks them against their checksums and writes them in the layout of `cargo vendor`, without a command or sandbox. |
 | `oci.pull` | Fetches a container image pinned by its digest and writes it as an OCI image archive, without a command or sandbox. |
 | `oci.build` | Assembles one stage of a Dockerfile's image, without a command, a container runtime or a sandbox. |
 | `oci.push` | Uploads an image archive to a registry, without a command or sandbox; never looked up in a cache and publishes nothing. |
@@ -167,6 +169,34 @@ version and the reason, when:
 - `go.sum` doesn't exist;
 - a `replace` directive names a directory outside the module directory, or
   the module has a `vendor/` directory, which aren't supported.
+
+## rust.crates
+
+| Field | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `workspace` | `path` | | The workspace directory that holds `Cargo.lock`. |
+
+Jolt itself reads `Cargo.lock` and fetches, for each package whose source
+is crates.io, its `.crate` file from
+`https://static.crates.io/crates/<name>/<name>-<version>.crate`. Each must
+match its checksum in `Cargo.lock`. Its output is `crates/`: each crate
+unpacked in `<name>-<version>/` with its `.cargo-checksum.json`, in the
+layout of `cargo vendor`. `cargo build` and `cargo test` read it as a
+source replacement for crates.io with `--offline --locked`, so no job
+needs the network.
+
+Its fingerprint covers the contents of `Cargo.lock`, not the crate
+sources, which their checksums pin: the job is found in the cache while
+`Cargo.lock` doesn't change.
+
+The job fails, publishing nothing, with an error naming the package, its
+version and the reason, when:
+
+- a fetched crate doesn't match its checksum (the error names both);
+- crates.io can't be reached or answers with an error status;
+- `Cargo.lock` doesn't exist, or a package of crates.io has no checksum;
+- a package comes from a git repository or another registry, which
+  aren't supported (the error names `Cargo.lock`).
 
 ## oci.pull and oci.push
 

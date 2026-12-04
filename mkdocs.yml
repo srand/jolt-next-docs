@@ -30,6 +30,7 @@ nav:
       - No hidden inputs: language/hermetic.md
   - Writing rules:
       - Rules and jobs: rules/writing-rules.md
+      - Python jobs: rules/python.md
       - Tools and host programs: rules/tools-and-hosts.md
       - Resources: rules/resources.md
       - Primitives: rules/primitives.md
@@ -44,6 +45,8 @@ nav:
       - Container images: guide/containers.md
       - googletest programs: guide/googletest.md
       - Go programs: guide/go.md
+      - Rust programs: guide/rust.md
+      - Protocol buffers: guide/protobuf.md
       - Common recipes: guide/recipes.md
   - Caching and fingerprints: caching.md
   - The shared cache: shared-cache.md

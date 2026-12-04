@@ -50,6 +50,9 @@ would a `rule.cxx.library` task.
   (`install/lib/lib<name>.a`), or with `cmake.shared = true` the `shared`
   artifact. A library listed here that the install doesn't produce fails
   the build, naming the missing file.
+- **`cmake.pkgconfig`**, in place of `cmake.libs`, names pkg-config modules
+  the project installs; the task's libraries and their link order come
+  from them (see [Libraries from pkg-config modules](#libraries-from-pkg-config-modules)).
 - **`cmake.programs`** names programs the project installs in `bin`. They
   become a `bin` artifact, so the task can be a
   [tool](../rules/tools-and-hosts.md#tools): `${protoc}` runs
@@ -209,6 +212,48 @@ of the [system libraries](system-libraries.md#libraries-described-by-pkg-config)
 the task requires, and nothing of the machine. See
 [Meson projects](meson.md#pkg-config) for how it relocates `prefix`,
 resolves `Requires` and which options it answers.
+
+### Libraries from pkg-config modules
+
+A project such as abseil installs dozens of static libraries whose link
+order only its pkg-config modules know. Instead of listing them in
+`cmake.libs`, name the modules the task's users need:
+
+```jolt
+task abseil {
+  use rule.cmake {
+    pkgconfig = ["absl_log", "absl_strings"]
+  }
+}
+
+task protobuf.lib {
+  requires = [abseil]
+  use rule.cmake {
+    pkgconfig = ["protobuf"]
+  }
+}
+```
+
+After the install step, Jolt's pkg-config resolves the modules together,
+as `pkg-config --static --libs absl_log absl_strings` would: in the
+task's own `install/lib/pkgconfig` and `install/share/pkgconfig` first,
+then in its dependencies' install trees and the modules of its system
+libraries, so that `Requires` and `Requires.private` are followed across
+tasks. Of the libraries it names, in its order:
+
+- one the task installed is one of the task's libraries;
+- one in a dependency's install tree, such as the absl libraries that
+  `protobuf.pc` requires, is left to that dependency, whose own artifact
+  links it;
+- any other, such as `pthread`, is linked by its `-l` name after the
+  task's libraries, with the modules' other link flags.
+
+A task that requires `protobuf.lib` and links statically links
+`libprotobuf.a`, then abseil's libraries in pkg-config's order, then
+`-lpthread`. A module that isn't installed fails the `cmake.install` job
+(or the `cmake` job), naming the module. `cmake.pkgconfig` can't be set
+together with `cmake.libs`, and taking shared libraries
+(`cmake.shared = true`) from modules isn't supported yet.
 
 ## Custom commands
 

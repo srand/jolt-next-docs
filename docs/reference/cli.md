@@ -57,8 +57,17 @@ What it prints:
   the job's output if it printed any (always, for a failed job). Output of
   one job is never interleaved with another's. Cache hits print nothing.
   On a terminal, a status line at the bottom counts succeeded, cached,
-  running, waiting and failed jobs.
-- **Verbose** (`-v`): also a line for each job that discovers, parses,
+  running, waiting and failed jobs. Work of the client itself that takes
+  longer than a second is named while it runs and again with its time when
+  it ends, such as `indexing the workspace...` and
+  `indexing the workspace: done in 3.2 s`: indexing the workspace,
+  preparing the Nix environment, discovering a toolchain, staging a job
+  (placing and checking its dependency artifacts), and looking up,
+  fetching or uploading artifacts in the shared cache.
+- **Verbose** (`-v`): each job that ran a command also says how long it
+  was staging, on the machine that ran it, such as
+  `succeeded lib@linux-amd64-gcc cxx.compile a.cpp.o (1.0 s, staged in 3.2 s)`;
+  also a line for each job that discovers, parses,
   instantiates, looks up (ending in `: hit` or `: miss`) or fetches, and,
   when the build starts, the scheduler, shared cache and `ca` it uses, each
   with the file that set it, `jolt.workspace` or your

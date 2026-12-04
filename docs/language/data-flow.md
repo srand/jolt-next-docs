@@ -228,6 +228,70 @@ Without a result, `use rule.proto.cxx` provides into the task-scope values
 of its own family, `proto.sources` and so on, which only the later rules of
 the family `proto` receive.
 
+The builtin rules compose the same way: each provides the files and
+directories its jobs produce, named like the fields of the artifacts it
+exports.
+
+| Rule | Provides |
+| --- | --- |
+| `rule.http.get`, `rule.http.post` | `dir`, and with `extract = false` also `file` |
+| `rule.git`, `rule.patch` | `dir` |
+| `rule.cmake`, `rule.meson` | `install` |
+| `rule.oci.pull` | `archive`, `name`, `digest`, `platform` |
+| `rule.oci.build` | `archive` (or `rootfs` with `extract = true`), `digest` |
+| `rule.cxx.executable`, `rule.go.executable`, `rule.rust.executable` | `program` |
+| `rule.protobuf.cxx` | `sources`, `headers`, `incpaths` |
+| `rule.protobuf.go` | `sources` |
+| `rule.protobuf.rust` | `dir` |
+
+A later use line passes such a field to a path param, and its jobs wait for
+the job that produces it:
+
+```jolt
+task zlib {
+  src = use rule.http.get {
+    url    = "https://zlib.net/zlib-1.3.1.tar.gz"
+    sha256 = "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
+    strip  = 1
+  }
+  p = use rule.patch {
+    dir     = src.dir
+    patches = ["patches/0001-fix.patch"]
+  }
+  r = use rule.cmake { srcdir = p.dir }
+  use rule.cxx.library {
+    sources  = ["extra.c"]
+    incpaths = [r.install / "include"]
+  }
+}
+```
+
+Without a result, a builtin rule's fields go into its family's task scope
+like any provided value, and a later rule of the family whose param has
+the same name receives them: after an unassigned `use rule.oci.pull`, a
+`rule.oci.build` gets `oci.platform`, the pulled image's platform. A
+provided value that isn't of the type of the param it would reach is an
+error naming the param and the use line that provided it, as
+`oci.digest`, the path of a file, would be for the `digest` string of a
+second `rule.oci.pull`. Assign the use to a result to keep its fields out
+of task scope:
+
+```jolt
+task app.image {
+  base = use rule.oci.pull {
+    image  = "docker.io/library/busybox"
+    digest = "sha256:7b3ccabffc97de872a30dfd234fd972a66d247c8cfc69b0550f276481852627c"
+    name   = "busybox:1.36"
+  }
+  use rule.oci.build {
+    tags = ["registry.example/app:1.0"]
+  }
+}
+```
+
+There, a `FROM busybox:1.36` of the Dockerfile names the pulled image, and
+the build's job waits for the pull's.
+
 ## What comes out
 
 Each rule declares jobs from its params, and defines named artifacts, such

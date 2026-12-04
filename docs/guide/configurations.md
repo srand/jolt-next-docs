@@ -49,7 +49,7 @@ toolchain gcc14 : gcc { version = "14" }
 | --- | --- | --- |
 | `os` | yes | `linux`, `macos`, `windows` or `none` (bare metal). |
 | `arch` | yes | `amd64`, `arm64`, `armv6m`, `armv7m`, `armv7em`, `armv8m.main`, `riscv32`, `riscv64` or `xtensa`. |
-| `toolchain` | yes | A toolchain: builtin (`gcc`, `clang`, `msvc` or `go`) or [defined](#named-toolchains), or a list of them, at most one of each language, as `["gcc14", "go"]`. |
+| `toolchain` | yes | A toolchain: builtin (`gcc`, `clang`, `msvc`, `go` or `rust`) or [defined](#named-toolchains), or a list of them, at most one of each language, as `["gcc14", "go", "rust"]`. |
 | `sysroot` | no | The sysroot every compile and link passes with `--sysroot`. |
 | `exec { os, arch }` | for `os = "none"` | The execution platform: the OS and architecture the configuration's jobs run on. Defaults to the configuration's own. |
 | anything else | no | Your own attributes, such as `board`, read as `config.board`. |
@@ -57,7 +57,7 @@ toolchain gcc14 : gcc { version = "14" }
 The values of `os` and `arch` must come from the lists above; anything
 else is an error naming the configuration, the attribute and the value.
 A `toolchain` that isn't builtin or defined is an error naming it and the
-toolchains there are; a list with two C/C++ toolchains (or two go ones),
+toolchains there are; a list with two C/C++ toolchains (or two go or two rust ones),
 or an empty list, is an error naming the configuration. A configuration
 missing `os`, `arch` or `toolchain` is an error too.
 
@@ -115,7 +115,7 @@ reads, not the configuration's name. See
 
 ## Named toolchains
 
-Jolt has the builtin toolchains `gcc`, `clang` and `msvc` (C/C++) and `go`.
+Jolt has the builtin toolchains `gcc`, `clang` and `msvc` (C/C++), `go` and `rust`.
 Define your own in a `*.rules` file of the workspace's rules directory,
 based on a builtin toolchain or on another definition, and name it in
 configurations:
@@ -124,6 +124,7 @@ configurations:
 toolchain gcc13 : gcc { version = "13" }
 toolchain gcc13x : gcc13 { cxx = "/opt/gcc-13/bin/g++" }
 toolchain go123 : go { version = "1.23" }
+toolchain rust-musl : rust { target = "x86_64-unknown-linux-musl" }
 toolchain poky : gcc { task = poky_sdk }
 ```
 
@@ -133,6 +134,7 @@ toolchain poky : gcc { task = poky_sdk }
 | `cc`, `cxx` | gcc, clang | The C and C++ drivers, by path, instead of `gcc`/`g++` or `clang`/`clang++` on `PATH`. Without `cc`, the C driver is the one beside the C++ driver. |
 | `cl` | msvc | The compiler driver, by path. |
 | `task` | gcc, clang, msvc | The task whose `export toolchain` provides the toolchain; see [A toolchain from a task](#a-toolchain-from-a-task). It decides the drivers, so it can't go with `version`, `cc`, `cxx` or `cl`. |
+| `target` | rust | The Rust target triple its jobs build for, instead of the one of the configuration's `os` and `arch`; see [Rust programs](rust.md). |
 
 - A definition's kind is that of the builtin toolchain it is ultimately
   based on; settings it doesn't set come from its base. `gcc13x` above is
@@ -146,8 +148,9 @@ toolchain poky : gcc { task = poky_sdk }
   workers' toolchains of the definition's version instead.
 - Errors name the definition and its file and line: an unknown base (with
   the toolchains there are), a cycle of bases, a name that is already
-  builtin or defined, a setting other than the four above or one that
-  doesn't apply to the kind (a go toolchain sets only `version`), and an
+  builtin or defined, a setting other than those above or one that
+  doesn't apply to the kind (a go toolchain sets only `version`, a rust
+  toolchain `version` and `target`), and an
   empty version.
 - The toolchains an
   [included workspace](../reference/workspace.md#including-another-workspace)

@@ -52,8 +52,21 @@ The local cache is per user and machine (`~/.cache/jolt` on Linux, or
 `$XDG_CACHE_HOME/jolt`) and is shared by all your workspaces and
 checkouts: a branch you built in one checkout is a hit in another. It
 evicts the least recently used artifacts when it grows past its limit (by
-default 10% of its file system, at most 100 GiB), and checks each file's
-hash whenever it is read, dropping corrupt artifacts.
+default 10% of its file system, at most 100 GiB), and drops corrupt
+artifacts.
+
+Each file's content hash is checked once, when it is stored (a file from
+the shared cache is also checked as it arrives), and the result is
+recorded with the file's inode number, size, modification time and change
+time. Whenever the file is read again, staged into a job or copied to
+`.jolt/out`, only those are compared, and the file is hashed again only if
+one of them changed: staging an unchanged 40,000-file toolchain reads none
+of its files. Any write to a file changes its times, so a file changed in
+place, by a job or anyone else, is found the next time it is read, and the
+artifact is removed with a warning naming its fingerprint. What isn't
+found is a change that leaves all four as recorded, such as silent
+corruption of the disk itself; `jolt clean` removes the cache's
+artifacts if you suspect that.
 
 An artifact holds files and **symbolic links**. A link is stored by its
 path and target string, with no content, so a tree such as a root file
