@@ -293,15 +293,34 @@ runs inside the image:
   gets `HOME`, `TMPDIR` and `USER` as every job does, and the variables the
   recipe declares and its dependencies export. `LANG` and `TZ` are
   `C.UTF-8` and `UTC` unless the image sets them.
-- Host programs (`${host.python3}`), system libraries and the
-  configuration's C/C++ toolchain are found inside the image, on its
-  `PATH` and its compiler's library directories. A toolchain definition's
-  drivers (`cxx = "/usr/bin/g++-13"`) are paths inside the image, and its
-  `version` is checked against the image's compiler.
-- Their identities are the image's digest and their paths inside it; Jolt
-  doesn't hash their contents. Every such job's fingerprint includes the
-  image's digest: another image runs the jobs again, and the same image
-  gives the same fingerprints on every machine.
+- Host programs (`${host.python3}`, and the `python3` of a `python { ... }`
+  job), system libraries and the configuration's toolchains are found
+  inside the image, on its `PATH` and its compiler's library directories:
+  - C/C++: the kind's drivers on the image's `PATH`, or a toolchain
+    definition's drivers (`cxx = "/usr/bin/g++-13"`), which are paths inside
+    the image. Its `version` is checked against the image's compiler.
+  - go: `go` on the image's `PATH`, asked inside the image for its `GOROOT`
+    and version (`go env GOROOT GOVERSION`).
+  - rust: `rustc` and `cargo` on the image's `PATH` (for rustup's proxies,
+    those of the sysroot), `rustc` asked inside the image for its version,
+    host and sysroot. The sysroot must have the target's standard library,
+    `lib/rustlib/<target>/lib`.
+  - A system library with `pkgconfig = "<module>"`: Jolt's own pkg-config
+    reads the image's `.pc` files, searching the image's `PKG_CONFIG_PATH`
+    (from its `ENV`), the `pkgconfig/` directories of the image's compiler's
+    library directories and `<prefix>/share/pkgconfig` for their prefixes,
+    then pkg-config's default directories `/usr/local/lib/<target>/pkgconfig`,
+    `/usr/local/lib/pkgconfig`, `/usr/local/share/pkgconfig`,
+    `/usr/lib/<target>/pkgconfig`, `/usr/lib64/pkgconfig`,
+    `/usr/lib/pkgconfig` and `/usr/share/pkgconfig`, where `<target>` is
+    the compiler's, as `x86_64-linux-gnu`. The paths its flags give are
+    paths inside the image. The machine's pkg-config is never run.
+- Their identities are the image's digest and their paths inside it, with
+  a toolchain's version (and go's `GOROOT`, rust's sysroot and host); Jolt
+  doesn't hash their contents, nor a go toolchain's `GOROOT` or a rust
+  toolchain's sysroot. Every such job's fingerprint includes the image's
+  digest: another image runs the jobs again, and the same image gives the
+  same fingerprints on every machine.
 
 A task of another configuration that the test requires, such as `app`
 above, is built outside the image as usual, and the job reads its program
@@ -313,10 +332,11 @@ Jobs that Jolt runs itself, without a command (downloads, `oci.pull`,
 
 With `--remote`, such a job needs no toolchain of the workers: the
 scheduler places it by its execution platform only, and the worker fetches
-the image from the shared cache and unpacks it as the client would.
-
-Not yet supported inside an image: go and rust toolchains, and system
-libraries described by a pkg-config module.
+the image from the shared cache and unpacks it as the client would. The
+client sends the paths of the C/C++ drivers it found inside the image with
+the job, so the worker runs the same drivers whatever a toolchain
+definition names; go and rust are found on the image's `PATH` there as on
+the client.
 
 Errors:
 
