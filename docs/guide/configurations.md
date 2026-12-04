@@ -85,9 +85,10 @@ jolt build app@linux-amd64-gcc app@linux-arm64-clang
 ```
 
 Without `default_config`, a build uses the builtin configuration `host`,
-which describes your machine: its OS and architecture, and on Linux and
-macOS the toolchain that `cc` on your `PATH` belongs to (or else gcc, then
-clang). The build prints the toolchain it chose. If none is found, the
+which describes your machine: its OS and architecture, and the C/C++
+toolchain that `host_toolchain` in the workspace block names, or else, on
+Linux and macOS, the toolchain that `cc` on your `PATH` belongs to (or
+else gcc, then clang). The build prints the toolchain it chose. If none is found, the
 error suggests setting `default_config`.
 
 Naming a configuration that isn't defined is an error naming it.

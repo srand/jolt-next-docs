@@ -38,7 +38,8 @@ task api {
 
 With `grpc = true`, protoc also runs `grpc_cpp_plugin`, which writes
 `api.grpc.pb.cc` and `api.grpc.pb.h` beside the others, in the same
-result fields. The task then also requires gRPC's library
+result fields, for each `.proto` file that declares a `service`. The task
+then also requires gRPC's library
 (`syslib grpc { pkgconfig = "grpc++" }`):
 
 ```jolt
@@ -55,6 +56,14 @@ task api {
 
 Without `grpc = true` the plugin doesn't run, so the machine needn't
 have it.
+
+With `grpc = true`, Jolt reads the `service` declarations of each of
+`protos` when it evaluates the task, to know which files the plugin
+writes: one use of the rule can mix `.proto` files with and without
+services, and only those with one get `.grpc.pb.cc` and `.grpc.pb.h` in
+the result (for Go, `_grpc.pb.go`). So with `grpc = true`, `protos` are
+files of the workspace: a `.proto` file that a job produces, the task's
+own or a dependency's, is an evaluation error naming it and `grpc`.
 
 ## Go
 
@@ -75,8 +84,9 @@ task svc {
 - `package` is the directory of the Go package that the generated files
   belong to, written relative to the recipe's directory: the module, the
   directory that holds `go.mod`, or a directory below it. The result's
-  `sources` holds `api/api.pb.go` (and `api/api_grpc.pb.go`), by their
-  paths below the module.
+  `sources` holds `api/api.pb.go` (and, with `grpc = true`,
+  `api/api_grpc.pb.go` if `api.proto` declares a service), by their paths
+  below the module.
 - `module` is the directory that holds `go.mod`, by default the recipe's
   directory. It is declared `from go.module`, so the task-scope
   `go.module` that sets the module of `rule.go.executable` and

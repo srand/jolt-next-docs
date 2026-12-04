@@ -34,8 +34,10 @@ artifact. `cxx.name` names the files apart from the task:
   your dependents include.
 - **Include paths and defines for dependents.** `export headers` adds
   include directories and defines to the `headers` artifact. Every task
-  that requires `net`, directly or through other tasks, compiles with them;
-  so do `net`'s own compiles.
+  that requires `net`, directly or through other tasks, compiles with them.
+  `net`'s own compiles get the exported include directories but not the
+  exported defines: a define the library itself needs goes in
+  `cxx.defines` too.
 - **Include paths and defines for this task only.** `cxx.incpaths` and
   `cxx.defines` apply to the task's own compiles and aren't passed on.
 

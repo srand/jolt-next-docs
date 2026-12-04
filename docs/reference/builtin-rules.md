@@ -375,7 +375,7 @@ an example: [Protocol buffers](../guide/protobuf.md).
 | --- | --- | --- | --- | --- |
 | `protos` | `protobuf.protos` | `list<path>` | required | The `.proto` files to generate code for; empty is an error naming the task. |
 | `import_paths` | `protobuf.import_paths` | `list<path>` | the directories of `protos` | protoc's `-I` directories, to which the `incpaths` of the dependencies' `proto` artifacts are added. |
-| `grpc` | `protobuf.grpc` | `bool` | `false` | Also generate gRPC services. |
+| `grpc` | `protobuf.grpc` | `bool` | `false` | Also generate gRPC services, for C++ and Go for each `.proto` file that declares a `service`. For C++ and Go, a `.proto` file a job produces is then an evaluation error naming the file and `grpc`. |
 | `protoc` | `protobuf.protoc` | `tool` | `host.protoc` | The protoc that runs. |
 | `grpc_cpp_plugin` | `protobuf.grpc_cpp_plugin` | `tool` | `host.grpc_cpp_plugin` | `rule.protobuf.cxx`: the gRPC plugin, run with `grpc = true`. |
 | `module` | `go.module` (declared `from go.module`) | `path` | `"."`, the recipe's directory | `rule.protobuf.go`: the directory that holds `go.mod`, as for `rule.go.executable`; a directory of the workspace. |
@@ -387,8 +387,8 @@ an example: [Protocol buffers](../guide/protobuf.md).
 
 | Rule | Result fields |
 | --- | --- |
-| `rule.protobuf.cxx` | `sources`: the `.pb.cc` (and `.grpc.pb.cc`) files; `headers`: the `.pb.h` (and `.grpc.pb.h`) files; `incpaths`: their directory |
-| `rule.protobuf.go` | `sources`: `<package>/<name>.pb.go` (and `<name>_grpc.pb.go`), by their paths below the module |
+| `rule.protobuf.cxx` | `sources`: the `.pb.cc` (and, with gRPC, the `.grpc.pb.cc` of each `.proto` file with a service) files; `headers`: the `.pb.h` (and `.grpc.pb.h`) files; `incpaths`: their directory |
+| `rule.protobuf.go` | `sources`: `<package>/<name>.pb.go` (and, with gRPC, `<name>_grpc.pb.go` for each `.proto` file with a service), by their paths below the module |
 | `rule.protobuf.rust` | `dir`: the directory `rust/` of the generated `.rs` files, one per protobuf package (`<package>.rs`, and `<package>.tonic.rs` with gRPC), for `rule.rust.executable`'s and `rule.rust.test`'s `generated` |
 
 | Artifact | Fields | Transitive |

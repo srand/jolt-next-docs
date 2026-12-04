@@ -29,7 +29,8 @@ config linux-amd64 {
 ```
 
 The toolchain is the `rustc` and `cargo` on `PATH` (in a workspace with a
-[Nix shell](configurations.md), the shell's `PATH`). `rustc -vV` gives its
+[Nix shell](configurations.md), the shell's `PATH`), with the `rustdoc`
+beside `rustc`, in its directory once links are followed. `rustc -vV` gives its
 version and host triple, and `rustc --print sysroot` its sysroot. When
 `rustc` or `cargo` on `PATH` is a proxy of rustup, Jolt runs the sysroot's
 own instead, so rustup selects the toolchain once, outside the job. With a
@@ -49,14 +50,15 @@ toolchain and the target.
 
 Its identity, which every Rust job's fingerprint covers together with the
 target, is its version, its host triple and the content of every file
-under the sysroot (and `cargo` when it is outside the sysroot), hashed
-once and again only when a file changes; for a rust from the Nix store,
-the names of the store paths of `rustc` and `cargo`. A Rust job may read
+under the sysroot (and `cargo` and `rustdoc` when they are outside the
+sysroot), hashed once and again only when a file changes; for a rust from
+the Nix store, the names of the store paths of `rustc`, `rustdoc` and
+`cargo`. A Rust job may read
 its sysroot in the sandbox.
 
 A distribution's `rustc`, whose sysroot is `/usr` (`/usr/bin/rustc`
 installed by the system's package manager), isn't identified by all of
-`/usr`: its identity covers `rustc`, `cargo`, every file under
+`/usr`: its identity covers `rustc`, `rustdoc`, `cargo`, every file under
 `/usr/lib/rustlib/`, the toolchain's shared libraries that `rustc`
 loads (`librustc_driver-*.so` and the standard library's `libstd-*.so`),
 and the shared libraries that `rustc` and `librustc_driver` name as
@@ -79,11 +81,15 @@ C/C++ toolchain for the target: a glibc gcc for
 
 Build scripts (`build.rs`) and procedural macros are host code: cargo
 builds them for `rustc`'s host triple, and they run on the machine that
-runs the job. When the target isn't the host triple, Jolt links them with
-the C driver of the C/C++ toolchain of the builtin configuration `host`
-(the toolchain `cc` on `PATH` belongs to), as cargo's linker for the host
-triple, and the program with the configuration's toolchain; the job's
-fingerprint covers both toolchains' identities:
+runs the job. A job cross-compiles when its target isn't the host triple
+of the `rustc` of its execution platform: locally, of the `rustc` it
+runs; with `--remote`, of the rust toolchain the scheduler chose among
+the workers of that platform, as they report it, whatever `rustc` your
+machine has, if any. Jolt then links the build scripts and procedural
+macros with the C driver of the C/C++ toolchain of the builtin
+configuration `host`, as cargo's linker for the host triple, and the
+program with the configuration's toolchain; the job's fingerprint covers
+both toolchains' identities:
 
 ```jolt
 config linux-arm64 {
@@ -94,9 +100,44 @@ config linux-arm64 {
 }
 ```
 
+`host`'s toolchain is the one `cc` on `PATH` belongs to, unless
+`jolt.workspace` names one with `host_toolchain`. It must build for
+`rustc`'s host triple: its target, the `Target` line of `gcc -v` or
+`clang -v`, must match the host triple, whatever their vendors
+(`x86_64-linux-gnu` matches `x86_64-unknown-linux-gnu`;
+`x86_64-unknown-linux-musl` doesn't). Otherwise the build fails before
+the job runs, naming the job, the toolchain, its target and the host
+triple. A musl target built by a glibc-hosted `rustc` is such a case:
+the configuration's gcc for musl links the program, and a glibc gcc
+must link the build scripts, which link with the glibc standard library:
+
+```jolt
+# jolt.workspace
+workspace {
+  host_toolchain = "gcc-gnu"
+  rules          = "rules"
+}
+
+config linux-amd64 {
+  os        = "linux"
+  arch      = "amd64"
+  toolchain = ["gcc", "rust-musl"]   # gcc targets musl
+}
+```
+
+```jolt
+# rules/toolchains.rules
+toolchain rust-musl : rust { target = "x86_64-unknown-linux-musl" }
+toolchain gcc-gnu : gcc {
+  cc  = "x86_64-unknown-linux-gnu-gcc"
+  cxx = "x86_64-unknown-linux-gnu-g++"
+}
+```
+
 That toolchain is `host`'s for the job's execution platform: with
 `--remote`, a toolchain of the same kind and version as `host`'s that the
-workers of the job's execution platform report, not your machine's.
+workers of the job's execution platform report, with the target they
+report for it, not your machine's.
 
 When the target is the host triple, the configuration's toolchain links
 everything. Inside an image (a configuration with `root`), the image's
@@ -123,8 +164,9 @@ task tool {
   <target> --bin <bin>` (`--profile <profile>` for another profile, with
   `-p <package>` and `--features` when set), with `CARGO_HOME` and
   `CARGO_TARGET_DIR` in its temp directory, the crates as a source
-  replacement for crates.io, and `--remap-path-prefix` in `RUSTFLAGS`, so
-  that paths of the job's stage don't reach the binary;
+  replacement for crates.io, `--remap-path-prefix` in `RUSTFLAGS`, so
+  that paths of the job's stage don't reach the binary, and `RUSTDOC`
+  set to the toolchain's `rustdoc`;
 - the binary is the task's `bin` artifact's program, so other tasks can
   run it as a tool.
 
@@ -188,7 +230,9 @@ filter after `--`, and Jolt converts libtest's output into
 `tool.test.xml` in the task's `report` artifact, a JUnit XML report like
 `rule.googletest.run`'s: each `test <name> ... ok`, `FAILED` or `ignored`
 line is a test case of its package, named `<crate>::<name>`
-(documentation tests keep libtest's name, which names their source), a
+(documentation tests keep libtest's name, which names their source; they
+run with the `rustdoc` beside `rustc`, which has the target's standard
+library, not another `rustdoc` on `PATH`), a
 failed test's section of the output is its failure message, and a test
 binary with a custom harness (`harness = false`) is one test case named
 after the binary.
