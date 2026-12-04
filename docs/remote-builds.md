@@ -51,12 +51,19 @@ jolt build --remote --priority 5 app   # CI: a ci token allows up to 10
   the directories above them are pushed again. Any token may push, also a
   developer's read-only one.
 - **Toolchains come from the workers.** For each configuration in
-  `jolt.workspace`, the scheduler picks the toolchain identity most of its
-  workers report, of the version of the configuration's
+  `jolt.workspace`, and for each kind of toolchain it names (its C/C++
+  toolchain, its go toolchain and its rust toolchain), the scheduler picks
+  the identity most of its workers report, of the version of the
+  configuration's
   [toolchain definition](guide/configurations.md#named-toolchains) if it
-  sets one, and the client fingerprints jobs with it. A job no worker
-  can run fails after the scheduler's no-worker wait (60 s by default) with
-  an error naming the platform and toolchain.
+  sets one, and the client fingerprints jobs with it. Each job's
+  description lists the identities of the toolchains it uses, and the
+  scheduler gives it only to a worker that reports all of them: a go job
+  with cgo, or a rust job that links with the configuration's C/C++
+  toolchain, needs both; a rust job that cross-compiles also needs the C/C++
+  toolchain of the configuration `host`, which links its build scripts. A
+  job no worker can run fails after the scheduler's no-worker wait (60 s by
+  default) with an error naming the platform and toolchains.
 - **Output looks the same.** A worker's job line and output appear as for a
   local job, with the worker's paths replaced by your workspace's.
 - **Failures** follow the same policy as a local build: by default the

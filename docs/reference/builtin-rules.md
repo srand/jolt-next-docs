@@ -45,6 +45,11 @@ library with one `cxx.archive` job, or a shared library with one
 | `modules` (with `cxx.modules`) | `scans` (`list<path>`): the scan results of its sources, from which Jolt knows each module's BMI; `std`: `cxx.std`; `toolchain`: the configuration's toolchain | yes | `cxx.scan` |
 | `shared` (shared) | `files`: `lib<name>.so` (Linux), `lib<name>.dylib` (macOS), `<name>.dll` and `<name>.lib` (Windows); `libs`: `cxx.libs`; `runtime`: the shared libraries it needs at run time | no | `cxx.link` |
 
+It also provides `library` as a result for the later use lines of its
+task: the `files` of its `archive` artifact, or with `cxx.shared = true`
+those of its `shared` artifact, a list (`lib.library[0]`), or without an
+assigned result `cxx.library`.
+
 ## rule.cxx.executable
 
 Compiles like `rule.cxx.library` and links one executable with one
@@ -119,8 +124,11 @@ dependency's install tree is left to that dependency's artifact; any other,
 such as `pthread`, is linked by its `-l` name after them, with the task's
 other link flags. The job writes the list to `jolt-pkgconfig.libs`, which
 the `archive` artifact names, and a link that reads it links those
-libraries in its place. A module it doesn't find fails the job, naming the
-module.
+libraries in its place, expanding the file when it runs; so `jolt inspect`
+shows `jolt-pkgconfig.libs` as the archive's file, not the libraries it
+lists. A module it doesn't find fails the job, naming the module.
+`cmake.pkgconfig` with `cmake.shared = true` is an evaluation error: set
+`cmake.libs` for shared libraries.
 
 ## rule.meson
 
@@ -264,14 +272,20 @@ of its task: the field `dir` of an assigned result (`src = use rule.git
 
 ## rule.googletest.run
 
-Runs the googletest program of each task in the task's `requires` whose
-`bin` artifact has a `program` (`rule.cxx.executable` sets it); required
-tasks without one, such as libraries, aren't run. Requiring no task with a
-program is an error naming the task. Guide:
-[googletest programs](../guide/googletest.md).
+Runs each googletest program of `program`: by default the program of
+each task in the task's `requires` whose `bin` artifact has a `program`
+(`rule.cxx.executable` sets it); required tasks without one, such as
+libraries, aren't run. A task runs a program it builds itself by setting
+`program` from the result of an earlier use line, as
+`exe = use rule.cxx.executable` and
+`use rule.googletest.run { program = [exe.program] }`: its jobs wait for
+the link. Having no program to run, because the task requires no task
+with a program and doesn't set `program`, is an error naming the task.
+Guide: [googletest programs](../guide/googletest.md).
 
 | Param | Task-scope address | Type | Default | Meaning |
 | --- | --- | --- | --- | --- |
+| `program` | `googletest.program` | `list<path>` | the programs of the `bin` artifacts of the task's `requires` | The programs to run. |
 | `filter` | `googletest.filter` | `string` | `"*"` | `--gtest_filter`: the tests to run. |
 | `repeat` | `googletest.repeat` | `int`, at least 1 | `1` | `--gtest_repeat`. |
 | `shuffle` | `googletest.shuffle` | `bool` | `false` | `--gtest_shuffle`. |
@@ -307,6 +321,9 @@ filter }`.
 | --- | --- | --- |
 | `report` | `files` (`list<path>`): one JUnit XML report per program, `<task of the program>.xml` | `googletest.run`, or `googletest.report` with `googletest.parallel = true` |
 
+It also provides `report`, those report files, as a result for the later
+use lines of its task.
+
 ## rule.go.executable and rule.go.test
 
 Build a Go program and run Go tests with the configuration's go
@@ -319,8 +336,12 @@ and `go.report`. Guide, with the params: [Go programs](../guide/go.md).
 | `rule.go.executable`, `rule.go.test` | `modules` | `dir = modcache/`: the module cache | no |
 | `rule.go.test` | `report` | `files`: `<task>.xml` | no |
 
-`rule.go.executable` also provides `program` as a result for the later
-use lines of the task.
+`rule.go.executable` also provides `program` and `cache`, the module
+cache's directory, as a result for the later use lines of the task, and
+`rule.go.test` provides `cache` and `report`, the path of `<task>.xml`.
+`go.module` names the module's root and takes workspace paths only: a
+directory that a job produces is an error naming the rule, the param and
+the line.
 
 ## rule.rust.executable and rule.rust.test
 
@@ -335,8 +356,12 @@ toolchain, over the jobs `rust.crates`, `rust.build`, `rust.test`,
 | `rule.rust.executable`, `rule.rust.test` | `crates` | `dir = crates/`: the crates of `Cargo.lock`, vendored | no |
 | `rule.rust.test` | `report` | `files`: `<task>.xml` | no |
 
-`rule.rust.executable` also provides `program` as a result for the later
-use lines of the task.
+`rule.rust.executable` also provides `program` and `cache`, the
+directory of the crates, as a result for the later use lines of the task,
+and `rule.rust.test` provides `cache` and `report`, the path of
+`<task>.xml`. `rust.workspace` names the Cargo workspace's root and takes
+workspace paths only: a directory that a job produces is an error naming
+the rule, the param and the line.
 
 ## rule.protobuf.cxx, rule.protobuf.go and rule.protobuf.rust
 
@@ -352,7 +377,8 @@ an example: [Protocol buffers](../guide/protobuf.md).
 | `grpc` | `protobuf.grpc` | `bool` | `false` | Also generate gRPC services. |
 | `protoc` | `protobuf.protoc` | `tool` | `host.protoc` | The protoc that runs. |
 | `grpc_cpp_plugin` | `protobuf.grpc_cpp_plugin` | `tool` | `host.grpc_cpp_plugin` | `rule.protobuf.cxx`: the gRPC plugin, run with `grpc = true`. |
-| `package` | `protobuf.package` | `path` | required | `rule.protobuf.go`: the directory of the Go module the generated files belong to, relative to the recipe. |
+| `module` | `go.module` (declared `from go.module`) | `path` | `"."`, the recipe's directory | `rule.protobuf.go`: the directory that holds `go.mod`, as for `rule.go.executable`; a directory of the workspace. |
+| `package` | `protobuf.package` | `path` | required | `rule.protobuf.go`: the directory of the Go package the generated files belong to, relative to the recipe: `module` or a directory below it, else an evaluation error naming the task, the package and the module. |
 | `protoc-gen-go` | `protobuf.protoc-gen-go` | `tool` | `host.protoc-gen-go` | `rule.protobuf.go`: Go's plugin. |
 | `protoc-gen-go-grpc` | `protobuf.protoc-gen-go-grpc` | `tool` | `host.protoc-gen-go-grpc` | `rule.protobuf.go`: Go gRPC's plugin, run with `grpc = true`. |
 | `protoc-gen-prost` | `protobuf.protoc-gen-prost` | `tool` | `host.protoc-gen-prost` | `rule.protobuf.rust`: prost's plugin. |
@@ -366,7 +392,12 @@ an example: [Protocol buffers](../guide/protobuf.md).
 
 | Artifact | Fields | Transitive |
 | --- | --- | --- |
-| `proto` | `files`: `protos`; `incpaths`: `import_paths` | no |
+| `proto` | `files`: `protos`; `incpaths`: `import_paths` | yes, except through a private dependency |
+
+A `.proto` file's imports resolve only against the task's own import paths
+and the `incpaths` of the `proto` artifacts it sees; importing a `.proto`
+file of another task that no such artifact publishes fails the job with
+protoc's error naming the import.
 
 The fingerprint of a `protobuf.generate` job covers its `.proto` files,
 those of its dependencies' `proto` artifacts and those below its import
@@ -384,10 +415,10 @@ of the language. Guide, with an example: [FlatBuffers](../guide/flatbuffers.md).
 | --- | --- | --- | --- | --- |
 | `schemas` | `flatbuffers.schemas` | `list<path>` | required | The `.fbs` files to generate code for; empty is an error naming the task. |
 | `include_paths` | `flatbuffers.include_paths` | `list<path>` | the directories of `schemas` | flatc's `-I` directories, to which the `incpaths` of the dependencies' `flatbuffers` artifacts are added. |
-| `grpc` | `flatbuffers.grpc` | `bool` | `false` | Also generate gRPC services (`--grpc`; flatc writes none for Rust). |
+| `grpc` | `flatbuffers.grpc` | `bool` | `false` | Also generate gRPC services (`--grpc`; flatc writes none for Rust). For C++ and Go, a schema a job produces is then an evaluation error naming the schema and `grpc`; for Go, so is a schema whose namespace's last element isn't the Go package's name. |
 | `flags` | `flatbuffers.flags` | `list<string>` | `[]` | More flatc options, after Jolt's, as `--gen-object-api`. |
 | `flatc` | `flatbuffers.flatc` | `tool` | `host.flatc` | The flatc that runs. |
-| `package` | `flatbuffers.package` | `path` | required | `rule.flatbuffers.go`: the directory of the Go module the generated files belong to, relative to the recipe; the generated Go package is named after its last element. |
+| `package` | `flatbuffers.package` | `path` | required | `rule.flatbuffers.go`: the directory of the Go module the generated files belong to, relative to the recipe; the generated Go, one file per schema (`--gen-onefile`), is in the package named after its last element (`--go-namespace`), which `flags` can override. |
 
 | Rule | Result fields |
 | --- | --- |
@@ -413,30 +444,30 @@ image archive. Guide: [Container images](../guide/containers.md).
 | Param | Task-scope address | Type | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `image` | `oci.image` | `string` | required | The repository with its registry: `<registry>/<repository>`, such as `docker.io/library/busybox`. |
-| `digest` | `oci.digest` | `string` | required | The digest of the image manifest or index: `sha256:` and 64 lower-case hex characters. |
-| `name` | `oci.name` | `string` | `""`, which is `oci.image` | The name Dockerfiles of other tasks use in `FROM`, such as `busybox:1.36`. |
-| `platform` | `oci.platform` | `string` | `""`, which is the configuration's `<os>/<arch>` | The platform picked from an index: `<os>/<arch>[/<variant>]`. |
+| `digest` | use block only | `string` | required | The digest of the image manifest or index: `sha256:` and 64 lower-case hex characters. |
+| `name` | use block only | `string` | `""`, which is `image` | The name Dockerfiles of other tasks use in `FROM`, such as `busybox:1.36`. |
+| `platform` | use block only | `string` | `""`, which is the configuration's `<os>/<arch>` | The platform picked from an index: `<os>/<arch>[/<variant>]`. |
+
+`name`, `digest` and `platform` identify the image the use pulls, so they
+come only from its own use block and their defaults: neither a task-scope
+`oci.name`, `oci.digest` or `oci.platform` nor what an earlier unassigned
+`rule.oci.pull` provided there reaches them.
 
 | Artifact | Fields | Transitive |
 | --- | --- | --- |
 | `image` | `archive`: `[<task>.oci.tar]`; `digest`: `[<task>.digest]`, a file holding the digest of the image manifest; `name`; `platform` | no |
 
-The fingerprint covers `oci.image`, `oci.digest` and
-`oci.platform`, not `oci.name`.
+The fingerprint covers `image`, `digest` and `platform`, not `name`.
 
 It also provides the image's fields as a result for the later use lines
 of its task: `archive` (the path of `<task>.oci.tar`), `name`, `digest`
 (the path of `<task>.digest`) and `platform`. Without an assigned result
 they are `oci.archive`, `oci.name`, `oci.digest` and `oci.platform`, which
-the later rules of the family `oci` receive: a later `rule.oci.build`
-gets the pulled image's platform. A later `rule.oci.build` of the task
-finds the pulled image under its name in `FROM` either way, and its job
-waits for the pull's. A provided value of another type than the param
-that would receive it, such as `oci.digest`, a path, for a second
-`rule.oci.pull`'s `digest`, is an error, and two pulls of one task under
-one name are an error naming both use lines: assign the earlier pull to a
-result (`base = use rule.oci.pull { ... }`) to keep its fields out of task
-scope.
+a later `rule.oci.build` receives: it gets the pulled image's platform,
+while a later `rule.oci.pull` gets none of them. A later
+`rule.oci.build` of the task finds the pulled image under its name in
+`FROM` either way, and its job waits for the pull's. Two pulls of one task
+under one name are an error naming both use lines.
 
 ## rule.oci.build
 
@@ -446,8 +477,8 @@ Assembles an image from a Dockerfile, without a container runtime: one
 
 | Param | Task-scope address | Type | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `source` | `oci.source` | `string` | `"Dockerfile"` | The Dockerfile's path, relative to the recipe, or its text if it has a newline. |
-| `context` | `oci.context` | `path` | `"."` | The directory `COPY` and `ADD` read. |
+| `source` | `oci.source` | `string` | `"Dockerfile"` | The Dockerfile's path, relative to the recipe, or its text if it has a newline; a workspace path only. |
+| `context` | `oci.context` | `path` | `"."` | The directory `COPY` and `ADD` read; a workspace path only. |
 | `buildargs` | `oci.buildargs` | `map<string, string>` | `{}` | Values of the Dockerfile's `ARG`s. |
 | `labels` | `oci.labels` | `map<string, string>` | `{}` | Labels added to the image's configuration. |
 | `annotations` | `oci.annotations` | `map<string, string>` | `{}` | Annotations added to the image's manifest. |
@@ -464,20 +495,30 @@ Assembles an image from a Dockerfile, without a container runtime: one
 `FROM` names `scratch`, an earlier stage, an image of a direct
 dependency (the `name` of a pulled image or a tag of a built one), or the
 name of an image a `rule.oci.pull` on an earlier use line of the same
-task pulls. In a task that pulls an image and builds on it, the image
-artifact is the built image's: it has no `name`.
+task pulls. Two direct dependencies that publish images under the same
+name are an error naming the image and both tasks. A task that pulls an
+image and builds one publishes the built image, whichever use line comes
+first: its image artifact is the build's, without a `name`. `context` and
+`source` take workspace paths only: a path that a job produces is an
+error naming the rule, the param and the line.
 
 ## rule.oci.push
 
-Uploads the image of each `image` artifact of the task's `requires` with
-one `oci.push` job per image, which Jolt runs itself. A push job is
-never looked up in a cache and publishes nothing: it runs in every build
-that requests the task. Requiring no task with an image artifact is an
-error naming the task. Guide: [Container images](../guide/containers.md).
+Uploads each image archive of `archive`, by default those of the `image`
+artifacts of the task's `requires`, with one `oci.push` job per image,
+which Jolt runs itself. A task pushes an image it builds itself by setting
+`archive` from the result of an earlier use line, as
+`img = use rule.oci.build` and `use rule.oci.push { archive = [img.archive] }`:
+the push job waits for the build. A push job is never looked up in a cache
+and publishes nothing: it runs in every build that requests the task.
+Having no image to push, because the task requires no task with an image
+artifact and doesn't set `archive`, is an error naming the task. Guide:
+[Container images](../guide/containers.md).
 
 | Param | Task-scope address | Type | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `refs` | `oci.refs` | `list<string>` | `[]`, which is the tags of each image | The references to push to: `<registry>/<repository>:<tag>`. |
+| `archive` | `oci.archive` | `list<path>` | the archives of the `image` artifacts of the task's `requires` | The OCI image archives to push. |
 
 Credentials come from the registry's `auths` entry (`auth` or
 `identitytoken`) in `$DOCKER_CONFIG/config.json`, or else

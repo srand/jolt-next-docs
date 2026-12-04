@@ -70,10 +70,32 @@ task svc {
 - The job runs protoc with `--go_out` through `protoc-gen-go`, with
   `paths=source_relative`, and with `grpc = true` also `--go-grpc_out`
   through `protoc-gen-go-grpc`.
-- `package` is the directory of the Go module that the generated files
-  belong to, written relative to the recipe's directory, which holds
-  `go.mod` by default. The result's `sources` holds `api/api.pb.go` (and
-  `api/api_grpc.pb.go`), by their paths below the module.
+- `package` is the directory of the Go package that the generated files
+  belong to, written relative to the recipe's directory: the module, the
+  directory that holds `go.mod`, or a directory below it. The result's
+  `sources` holds `api/api.pb.go` (and `api/api_grpc.pb.go`), by their
+  paths below the module.
+- `module` is the directory that holds `go.mod`, by default the recipe's
+  directory. It is declared `from go.module`, so the task-scope
+  `go.module` that sets the module of `rule.go.executable` and
+  `rule.go.test` sets it too. With the module in `svc/go`:
+
+  ```jolt
+  task svc {
+    go.module = "go"
+    pb = use rule.protobuf.go {
+      protos  = ["api/api.proto"]
+      package = "go/api"
+    }
+    use rule.go.executable { sources = pb.sources }
+  }
+  ```
+
+  `pb.sources` holds `api/api.pb.go`, its path below the module `svc/go`,
+  which go build adds to `svc/go/api`. A `package` that isn't the module
+  or below it is an evaluation error naming the task, the package and the
+  module. `module` is a directory of the workspace, not one a job
+  produces.
 - `rule.go.executable` and `rule.go.test` add their `sources` to their
   packages through `go build -overlay`, as if they were files of the
   directory `svc/api`. A source with the path of a file of the workspace
@@ -161,8 +183,17 @@ Keep a task's import paths in its recipe's directory or below it: a task
 that requires it sees its `.proto` files at their paths below its
 directory (see [Artifacts](../language/artifacts.md)).
 
-The `proto` artifact isn't transitive: a task imports the `.proto` files
-of the tasks it requires directly.
+The `proto` artifact is transitive, like `headers`: a task sees the
+`proto` artifacts of its dependencies' dependencies too, except through a
+private dependency. If `a.proto` imports `b.proto` of the task `b`, which
+imports `c.proto` of the task `c`, the task `a` requires only `b`, and
+its job runs protoc with `-I` for the `.proto` files of both `b` and `c`.
+
+A `.proto` file's imports resolve only against the task's own import
+paths and those of the `proto` artifacts it sees. A `.proto` file of
+another task's directory that no such artifact publishes isn't readable
+by the job, even if the task requires that task: importing it fails the
+job with protoc's error, which names the import as not found.
 
 ## protoc and the plugins
 

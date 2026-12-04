@@ -52,12 +52,45 @@ once and again only when a file changes; for a rust from the Nix store,
 the names of the store paths of `rustc` and `cargo`. A Rust job may read
 its sysroot in the sandbox.
 
+A distribution's `rustc`, whose sysroot is `/usr` (`/usr/bin/rustc`
+installed by the system's package manager), isn't identified by all of
+`/usr`: its identity covers `rustc`, `cargo`, every file under
+`/usr/lib/rustlib/`, and the toolchain's shared libraries that `rustc`
+loads (`librustc_driver-*.so` and the standard library's `libstd-*.so`),
+so that an unrelated package upgrade doesn't build every Rust job again.
+A Rust job then reads `/usr/lib/rustlib/` and those programs and
+libraries in the sandbox, not the rest of `/usr`.
+
 Rust programs link with a C linker. A Rust job runs with the
 configuration's C/C++ toolchain, if it names one, as the target's linker
-(`CARGO_TARGET_<TARGET>_LINKER`), and its fingerprint then covers that
-toolchain's identity too. Name a C/C++ toolchain for the target: a glibc
-gcc for `x86_64-unknown-linux-gnu`, and one for musl, or any gcc, for
+(`CARGO_TARGET_<TARGET>_LINKER`), whether or not the task sets `rust.cc`,
+and its fingerprint then covers that toolchain's identity too. Name a
+C/C++ toolchain for the target: a glibc gcc for
+`x86_64-unknown-linux-gnu`, and one for musl, or any gcc, for
 `x86_64-unknown-linux-musl`.
+
+### Cross-compiling
+
+Build scripts (`build.rs`) and procedural macros are host code: cargo
+builds them for `rustc`'s host triple, and they run on the machine that
+runs the job. When the target isn't the host triple, Jolt links them with
+the C driver of the C/C++ toolchain of the builtin configuration `host`
+(the toolchain `cc` on `PATH` belongs to), as cargo's linker for the host
+triple, and the program with the configuration's toolchain; the job's
+fingerprint covers both toolchains' identities:
+
+```jolt
+config linux-arm64 {
+  os        = "linux"
+  arch      = "arm64"
+  toolchain = ["gcc-aarch64", "rust"]   # gcc-aarch64 links the program
+  exec { os = "linux"  arch = "amd64" }
+}
+```
+
+When the target is the host triple, the configuration's toolchain links
+everything. Inside an image (a configuration with `root`), the image's
+toolchain links everything.
 
 ## Building a program
 
@@ -91,7 +124,7 @@ without network.
 
 | Param | Task-scope address | Type | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `workspace` | `rust.workspace` | `path` | `"."` | The directory of the Cargo workspace: `Cargo.toml` and `Cargo.lock`. |
+| `workspace` | `rust.workspace` | `path` | `"."` | The directory of the Cargo workspace: `Cargo.toml` and `Cargo.lock`; a directory of the workspace, not one a job produces. |
 | `package` | `rust.package` | `string` | `""` | The package to build when the workspace has several. |
 | `bin` | `rust.bin` | `string` | the package's single binary | The binary target. |
 | `features` | `rust.features` | `list<string>` | `[]` | `cargo build --features`. |
@@ -173,6 +206,10 @@ tool.test@linux-amd64 rust.test parse: cargo test failed: parse: parse::tests::e
 | `parallel` | `rust.parallel` | `bool` | `false` | One job per package. |
 | `generated` | `rust.generated` | `list<path>` | `[]` | As for `rule.rust.executable`. |
 | `cc` | `rust.cc` | `bool` | `false` | As for `rule.rust.executable`. |
+
+Both rules provide, as a result for the task's later use lines, `cache`,
+the directory of the crates; `rule.rust.executable` also `program`, and
+`rule.rust.test` `report`, the path of `<task>.xml`.
 
 ## Crates
 

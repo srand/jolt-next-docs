@@ -49,8 +49,9 @@ dependencies; a link reads `deps.archive` and waits for their archives.
 
 ### Transitive artifacts and private dependencies
 
-The `headers`, `archive` and `cmake` artifacts are **transitive**: a task
-sees those of its dependencies' dependencies too. If `app` requires `lib`
+The `headers`, `archive`, `cmake` and `proto` (see
+[Protocol buffers](../guide/protobuf.md)) artifacts are **transitive**: a
+task sees those of its dependencies' dependencies too. If `app` requires `lib`
 and `lib` requires `base`, `app` compiles with the include paths of `base`
 and links its archive, in the right order.
 

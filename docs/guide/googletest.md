@@ -24,7 +24,23 @@ task unittests {
 `bin` artifact has a program: here `lib.tests`, and not `lib`, a library.
 Each program runs in one `googletest.run` job, in the job's sandbox, with
 its whole `bin` artifact staged, so the shared libraries beside it are
-found. A task that requires no task with a program is an error.
+found.
+
+A task can also run a program it builds itself, by setting `program`
+from the result of the use line that links it:
+
+```jolt
+task selftest {
+  exe = use rule.cxx.executable { sources = ["test.cpp"] }
+  use rule.googletest.run { program = [exe.program] }
+  requires = [syslib.googletest]
+}
+```
+
+The `googletest.run` job waits for the link and leaves `selftest.xml`.
+A task with no program to run, because it requires no task with a program
+and doesn't set `program`, is an error. The rule provides `report`, its
+report files, as a result for the task's later use lines.
 
 ## Choosing tests and options
 

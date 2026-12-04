@@ -114,12 +114,20 @@ image's `name`.
 `rule.oci.pull` provides the image's `archive`, `name`, `digest` and
 `platform` as the fields of its result, `base.name` and so on, for the
 task's later use lines. Without a result they go into task scope as
-`oci.archive`, `oci.name`, `oci.digest` and `oci.platform`, where the
-later rules of the family `oci` receive them: a later `rule.oci.build`
-then builds for the pulled image's platform, and a second
-`rule.oci.pull` would receive the first's `name` and `digest`. That is an
-error (two images of one task under one name, or `oci.digest`, a path,
-for the `digest` string), so give each pull but the last a result.
+`oci.archive`, `oci.name`, `oci.digest` and `oci.platform`, where a later
+`rule.oci.build` receives them: it then builds for the pulled image's
+platform. A pull's own `name`, `digest` and `platform` come only from its
+use block, never from task scope, so two unassigned pulls in one task each
+pull the image their own block names, for their own platform.
+
+A task that pulls an image and builds one publishes the built image,
+whichever use line comes first. Two pulls of one task under one name, or
+two dependencies that publish images under the same name, are errors
+naming both: a `FROM` naming it would be ambiguous.
+
+`oci.context` and `oci.source` take workspace paths only: a directory
+that a job of the task produces, such as the `dir` of a
+`rule.http.get`, is an error naming the param and its line.
 
 ### Stages
 
@@ -203,9 +211,21 @@ image's digest:
 succeeded app.push@linux-amd64-gcc oci.push app.oci.tar registry.example/app:1.0@sha256:3f1c... (0.4 s)
 ```
 
-A pulled image has no tags, so pushing one needs `refs`. A task that uses
-`rule.oci.push` and requires no task with an image artifact is an
-error, as is a ref that isn't `<registry>/<repository>:<tag>`.
+A pulled image has no tags, so pushing one needs `refs`. A task pushes
+an image it builds itself by giving `archive` the result of its build:
+
+```jolt
+task app.release {
+  requires = [busybox]
+  img = use rule.oci.build { tags = ["registry.example/app:2.0"] }
+  use rule.oci.push { archive = [img.archive] }
+}
+```
+
+The push job waits for the build's. A task that uses `rule.oci.push`
+with no image to push, because it requires no task with an image artifact
+and doesn't set `archive`, is an error, as is a ref that isn't
+`<registry>/<repository>:<tag>`.
 
 With `--remote`, push jobs run on the client.
 
@@ -276,7 +296,9 @@ task test {
 The root task is built in the builtin configuration `host`, or in the
 configuration that `@<config>` names after it, `root = task
 py.env@linux-amd64-gcc`; never inside the image itself. Its image must be
-for the configuration's execution platform.
+for the configuration's execution platform, and published as an OCI image
+archive: an image built with `oci.extract = true`, published as `rootfs/`,
+can't be a root; drop `extract` to make it one.
 
 Every job of a task instance in the configuration that runs a command then
 runs inside the image:
@@ -284,15 +306,20 @@ runs inside the image:
 - The image is `/`, read-only. Jolt unpacks its layers itself, once per
   image digest, into the local cache, checking each layer's digest. The
   unpacked image counts toward the cache's size limit and is evicted, least
-  recently used first, like an artifact, but never while a job runs in it;
-  `jolt clean` removes it. A job that needs it again unpacks it again.
+  recently used first, like an artifact, but never while a job runs in it,
+  in this build or another. `jolt clean` without a request removes it,
+  except one that a running job uses, which it keeps and names; `jolt clean
+  <request>` removes no image, which serves every job of its digest. A job
+  that needs it again unpacks it again.
 - The job's inputs, the dependency artifacts it reads, `${out}` and its
   temp and home directories are mounted on top at their usual paths; the
-  temp directory is `/tmp`. Nothing else of the machine is visible.
+  temp directory is `/tmp`. Nothing else of the machine is visible. The job
+  sees the image's own `/etc/passwd` and `/etc/group`, as the image has
+  them.
 - Its environment starts from the image's `ENV`, its `PATH` included, then
   gets `HOME`, `TMPDIR` and `USER` as every job does, and the variables the
-  recipe declares and its dependencies export. `LANG` and `TZ` are
-  `C.UTF-8` and `UTC` unless the image sets them.
+  recipe declares and its dependencies export. `LANG` and `TZ` come from
+  the image's `ENV`; only when it sets none are they `C.UTF-8` and `UTC`.
 - Host programs (`${host.python3}`, and the `python3` of a `python { ... }`
   job), system libraries and the configuration's toolchains are found
   inside the image, on its `PATH` and its compiler's library directories:
@@ -327,8 +354,11 @@ above, is built outside the image as usual, and the job reads its program
 like any dependency's artifact. A program that runs inside the image must
 work there: link it statically, or build it in the image's configuration.
 
-Jobs that Jolt runs itself, without a command (downloads, `oci.pull`,
-`oci.build`, ...), aren't affected by `root`.
+Jobs that Jolt runs itself, without a command in a sandbox (downloads with
+`rule.http.get` and `rule.git.checkout`, patches, the fetches of Go
+modules and Rust crates, `oci.pull`, `oci.build` and `oci.push`, the import
+jobs of CMake and Meson, and the jobs that merge test reports), run as Jolt
+on the machine, as in any configuration, not in the image.
 
 With `--remote`, such a job needs no toolchain of the workers: the
 scheduler places it by its execution platform only, and the worker fetches
@@ -336,7 +366,10 @@ the image from the shared cache and unpacks it as the client would. The
 client sends the paths of the C/C++ drivers it found inside the image with
 the job, so the worker runs the same drivers whatever a toolchain
 definition names; go and rust are found on the image's `PATH` there as on
-the client.
+the client. A worker given a job in an image that uses a C/C++ toolchain
+but whose description names none, as a client of another Jolt version
+sends it, fails the job, naming it and the image's digest: clients and
+workers of different Jolt versions aren't supported together.
 
 Errors:
 

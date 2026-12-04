@@ -19,13 +19,13 @@ with 0.
 `jolt build`, `jolt inspect` and `jolt clean` take build requests:
 
 ```text
-<task>[:<param>=<value>...][@<config>][:<output>]
+<task>[:<param>=<value>[,<param>=<value>...]][@<config>][:<output>]
 ```
 
 | Part | Meaning | Example |
 | --- | --- | --- |
 | `<task>` | The task's full name. | `jolt.lib` |
-| `:<param>=<value>` | Binds a task parameter; repeatable. | `lib:debug=true:backend=epoll` |
+| `:<param>=<value>,...` | Binds task parameters, separated by commas after one `:`. A value ends at `,`, `@` or `:` unless it is quoted with `'` or `"` inside the request; one `:` per parameter is an error. | `lib:debug=true,backend=epoll`, `"unittests:filter='A*:B*'"` |
 | `@<config>` | The configuration; defaults to `default_config`. | `lib@linux-arm64-gcc` |
 | `:<output>` | (`jolt build` only) Only the job that declares this output. A part after `:` without `=` is an output. | `jolt.lib@linux-amd64-gcc:src/cli/main.cpp.o` |
 

@@ -252,8 +252,17 @@ A task that requires `protobuf.lib` and links statically links
 `libprotobuf.a`, then abseil's libraries in pkg-config's order, then
 `-lpthread`. A module that isn't installed fails the `cmake.install` job
 (or the `cmake` job), naming the module. `cmake.pkgconfig` can't be set
-together with `cmake.libs`, and taking shared libraries
-(`cmake.shared = true`) from modules isn't supported yet.
+together with `cmake.libs`, nor with `cmake.shared = true`: a task's shared
+libraries can't be taken from its modules, and such a task sets
+`cmake.libs` instead. Either is an evaluation error naming the task and
+both params.
+
+The job writes the libraries it resolved to `jolt-pkgconfig.libs` at the
+top of its output, and the `archive` artifact names that file in place of
+the archives; a link that reads the artifact expands it, when it runs,
+into the libraries it lists, in their order. So `jolt inspect abseil`
+shows `jolt-pkgconfig.libs` as the archive artifact's file, not the
+libraries.
 
 ## Custom commands
 

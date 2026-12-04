@@ -41,9 +41,9 @@ With `grpc = true`, flatc runs with `--grpc`, and writes
 `monster.grpc.fb.cc` and `monster.grpc.fb.h` beside the header for a
 schema that declares an `rpc_service` (and none for one that doesn't), in
 the same result fields. The task then also requires gRPC's library
-(`syslib grpc { pkgconfig = "grpc++" }`) and the protobuf headers, which
-the gRPC headers that the generated code includes include in turn
-(`syslib protobuf { pkgconfig = "protobuf" }`):
+(`syslib grpc { pkgconfig = "grpc++" }`) and protobuf
+(`syslib protobuf { pkgconfig = "protobuf" }`), which the generated gRPC
+code uses:
 
 ```jolt
 task msg {
@@ -57,9 +57,12 @@ task msg {
 }
 ```
 
-Jolt reads the `rpc_service` declarations of the schemas to know which
-files flatc writes, so with `grpc = true` the schemas are files of the
-workspace, not generated ones.
+Jolt reads the `rpc_service` declarations of the schemas when it evaluates
+the task, to know which files flatc writes, so with `grpc = true` the
+schemas are files of the workspace: a schema that a job of the task
+produces, such as one of `rule.gen.fbs`'s outputs, is an evaluation error
+naming the schema and the param `grpc`. The same holds for
+`rule.flatbuffers.go`.
 
 ## Go
 
@@ -84,8 +87,11 @@ task svc {
   `msg/monster_generated.go`, by its path below the module.
 - With `grpc = true`, flatc also writes `<service>_grpc.go` for each
   `rpc_service`, as `msg/Greeter_grpc.go`. flatc names that file's package
-  after the schema's namespace, so a schema with services has the
-  package's name as its namespace.
+  after the last element of the schema's namespace, so with `grpc = true`
+  the last element of each schema's namespace must be the Go package's
+  name (`namespace game.msg;` or `namespace msg;` for the package `msg`).
+  One whose namespace ends otherwise, such as `game.data`, is an
+  evaluation error naming the schema, the namespace and the package.
 - `rule.go.executable` and `rule.go.test` add their `sources` to their
   packages through `go build -overlay`, as if they were files of the
   directory `svc/msg`. See [Go programs](go.md).
@@ -176,6 +182,9 @@ task msg {
   which name the file by its workspace path and the line:
   `msg/monster.fbs:3: 31: error: expecting: ; instead got: hp`.
 - An empty `schemas` is an error naming the task.
+- With `grpc = true`, a generated schema, or for Go a schema whose
+  namespace doesn't end in the package's name, is an evaluation error
+  (see above).
 - A host program that isn't on the machine fails the job, naming it.
 - The job's fingerprint covers its schemas, those of its dependencies'
   `flatbuffers` artifacts and every `.fbs` file below its include paths,

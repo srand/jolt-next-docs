@@ -239,7 +239,11 @@ exports.
 | `rule.cmake`, `rule.meson` | `install` |
 | `rule.oci.pull` | `archive`, `name`, `digest`, `platform` |
 | `rule.oci.build` | `archive` (or `rootfs` with `extract = true`), `digest` |
-| `rule.cxx.executable`, `rule.go.executable`, `rule.rust.executable` | `program` |
+| `rule.cxx.library` | `library`: the files of its `archive` artifact, or with `shared = true` of its `shared` artifact |
+| `rule.cxx.executable` | `program` |
+| `rule.go.executable`, `rule.rust.executable` | `program`, `cache` (the module cache, or the crates) |
+| `rule.go.test`, `rule.rust.test` | `report` (the merged JUnit report), `cache` |
+| `rule.googletest.run` | `report`: its JUnit reports, one per program |
 | `rule.protobuf.cxx` | `sources`, `headers`, `incpaths` |
 | `rule.protobuf.go` | `sources` |
 | `rule.protobuf.rust` | `dir` |
@@ -248,7 +252,12 @@ exports.
 | `rule.flatbuffers.rust` | `dir` |
 
 A later use line passes such a field to a path param, and its jobs wait for
-the job that produces it:
+the job that produces it. The params that name the root of a project,
+rather than a file or directory to read, take workspace paths only:
+`module` of `rule.go.executable`, `rule.go.test` and `rule.protobuf.go`,
+`workspace` of `rule.rust.executable` and `rule.rust.test`, and `context`
+and `source` of `rule.oci.build`. Giving one of them a path that a job
+produces is an error naming the rule, the param and the line.
 
 ```jolt
 task zlib {
@@ -274,10 +283,12 @@ like any provided value, and a later rule of the family whose param has
 the same name receives them: after an unassigned `use rule.oci.pull`, a
 `rule.oci.build` gets `oci.platform`, the pulled image's platform. A
 provided value that isn't of the type of the param it would reach is an
-error naming the param and the use line that provided it, as
-`oci.digest`, the path of a file, would be for the `digest` string of a
-second `rule.oci.pull`. Assign the use to a result to keep its fields out
-of task scope:
+error naming the param and the use line that provided it. The one
+exception is `rule.oci.pull` itself: its `name`, `digest` and `platform`
+identify the image it pulls and come only from its own use block, never
+from task scope, so a second unassigned `rule.oci.pull` pulls the image
+its own block names. Assign the use to a result to keep its fields out of
+task scope:
 
 ```jolt
 task app.image {

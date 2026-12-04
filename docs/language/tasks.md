@@ -73,20 +73,26 @@ on the command line or by a `requires` entry, never assigned in the body.
 
 ### Binding parameters on the command line
 
-A **build request** names a task, binds parameters with `:<param>=<value>`
-and picks a configuration with `@<config>`:
+A **build request** names a task, binds parameters after one `:`, as
+`<param>=<value>` separated by commas, and picks a configuration with
+`@<config>`:
 
 ```sh
 jolt build net                                   # defaults: debug=false, backend=epoll
 jolt build net:debug=true
-jolt build net:backend=io_uring:debug=true
+jolt build net:backend=io_uring,debug=true
 jolt build net:debug=true@linux-arm64-gcc        # in another configuration
 jolt build net@linux-amd64-gcc net@linux-arm64-gcc   # both, in parallel
 ```
 
 Binding a parameter the task doesn't declare is an error listing the
 parameters it does declare. Quote values that your shell would expand:
-`jolt build jolt.verify:filter='DSL001*'`.
+`jolt build jolt.verify:filter='DSL001*'`. An unquoted value ends at the
+next `,`, `@` or `:`; a value that holds one of them is quoted inside the
+request, with single or double quotes that aren't part of the value, so the
+shell passes them on: `jolt build "unittests:filter='A*:B*'"`. The form with
+one colon per parameter, `net:backend=io_uring:debug=true`, is an error
+whose hint gives the form with commas.
 
 ### Task instances
 
@@ -97,7 +103,7 @@ attribute the task reads, are one task instance, built once, however many
 paths lead to it.
 
 In messages, a task instance is written in the command-line form, with
-every parameter: `net:debug=true:backend=epoll@linux-amd64-gcc`. Its named
+every parameter: `net:debug=true,backend=epoll@linux-amd64-gcc`. Its named
 artifacts land in `.jolt/out/<config>/<task>/<artifact>/`, where the task
 part gets `+<param>=<value>` for each parameter bound to a value other than
 its default, as in `.jolt/out/linux-amd64-gcc/net+debug=true/archive/`.

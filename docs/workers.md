@@ -85,13 +85,26 @@ the toolchains it offers, for example:
 toolchain gcc 13.2.0 /usr/bin/gcc
 toolchain gcc 14.1.0 /usr/bin/gcc-14
 toolchain clang 18.1.8 /usr/bin/clang
+toolchain go 1.23.4 /usr/local/go/bin/go
+toolchain rust 1.83.0 /usr/bin/rustc
 ```
 
-and registers as the machine's host name, or the `id` you set. Builds whose
-configurations name a toolchain get the identity that most workers report,
-so keep the toolchains of your workers identical.
+It detects each gcc and g++ pair and clang and clang++ pair on its `PATH`
+(also with a version suffix, as `gcc-14`), the `go` on its `PATH`, and
+`rustc` with `cargo` on its `PATH`, and identifies each one as a client
+does: a go toolchain by its `GOROOT`, a rust toolchain by its sysroot (see
+[Go](guide/go.md) and [Rust](guide/rust.md)). It registers as the
+machine's host name, or the `id` you set, with the kind, version, path and
+identity of each toolchain. Builds whose configurations name a toolchain,
+C/C++, go or rust, get the identity of that kind that most workers report,
+and their jobs go only to workers that report every identity they use: a
+go job with cgo, or a rust job that links with the configuration's C/C++
+toolchain, needs both. So keep the toolchains of your workers identical;
+workers and clients of different Jolt versions aren't supported together.
 
-To offer only some toolchains, list them; the list replaces detection:
+To offer only some toolchains, list them; the list replaces detection. A
+rust toolchain's driver is its `rustc`, with `cargo` beside it (or else on
+`PATH`):
 
 ```text
 worker {
@@ -100,12 +113,21 @@ worker {
     kind   = "gcc"
     driver = "/opt/gcc-14/bin/gcc"
   }
+  toolchain {
+    kind   = "go"
+    driver = "/usr/local/go/bin/go"
+  }
+  toolchain {
+    kind   = "rust"
+    driver = "/opt/rust/bin/rustc"
+  }
 }
 ```
 
 If a toolchain changes while the worker runs, for example after a package
-upgrade, the worker notices it before its next job, registers again with
-the new identity, and hands the job back to the scheduler.
+upgrade, the worker notices it before its next job that uses it,
+registers again with the new identity, and hands the job back to the
+scheduler.
 
 ## Devices, KVM and secrets
 

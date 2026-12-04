@@ -79,7 +79,7 @@ build's params, to rebuild.
 
 | Param | Task-scope address | Type | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `module` | `go.module` | `path` | `"."` | The directory that holds `go.mod`. |
+| `module` | `go.module` | `path` | `"."` | The directory that holds `go.mod`: a directory of the workspace, not one a job produces. |
 | `package` | `go.package` | `string` | `"."` | The main package, relative to `module`. |
 | `name` | `go.name` | `string` | the package's directory | The program's name. |
 | `tags` | `go.tags` | `list<string>` | `[]` | `go build -tags`. |
@@ -157,6 +157,10 @@ svc.test@linux-amd64 go.test example.com/svc/parse: go test failed: example.com/
 | `parallel` | `go.parallel` | `bool` | `false` | One job per package. |
 | `sources` | `go.sources` | `list<path>` | `[]` | As for `rule.go.executable`. |
 | `cgo` | `go.cgo` | `bool` | `false` | As for `rule.go.executable`. |
+
+Both rules provide, as a result for the task's later use lines, `cache`,
+the directory of the module cache; `rule.go.executable` also `program`,
+and `rule.go.test` `report`, the path of `<task>.xml`.
 
 ## Modules
 

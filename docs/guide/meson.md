@@ -53,7 +53,12 @@ installed `include/` and links the installed `libpix.a`, as it would a
 - **`pkgconfig`**, in place of `libs`, names pkg-config modules the project
   installs; the task's libraries and their link order come from them, as
   for [CMake projects](cmake.md#libraries-from-pkg-config-modules):
-  `use rule.meson { pkgconfig = ["glib-2.0"] }`.
+  `use rule.meson { pkgconfig = ["glib-2.0"] }`. Setting it together with
+  `libs`, or with `shared = true`, is an evaluation error naming the task
+  and both params (`meson.pkgconfig` and `meson.shared`): shared libraries
+  aren't taken from modules. `jolt inspect` shows the file
+  `jolt-pkgconfig.libs` as the `archive` artifact's file, which a link
+  expands into the libraries it lists when it runs.
 - **`programs`** names programs the project installs in `bin`. They become
   a `bin` artifact, so the task can be a
   [tool](../rules/tools-and-hosts.md#tools).

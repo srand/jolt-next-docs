@@ -61,7 +61,7 @@ strings (single, double and triple quoted, with any prefix such as `f`,
 in dicts, sets, f-strings and strings don't end it:
 
 ```jolt
-run = python { d = {"a": "{"}; print(f"{d['a']}}}") }
+run = python { d = {"brace": "{"}; print(f"{d['brace']} and }}") }   # prints { and }
 ```
 
 The code's common indentation is removed, so it is indented like the rule
@@ -81,9 +81,9 @@ shows its lines.
 | `outputs` | The job's `outputs`, as paths below `out`. |
 | `out` | The job's output directory. |
 | `cpus` | The number of CPUs the job holds (see [Resources](resources.md)). |
-| `deps` | The dependencies' artifacts, as rules read them: `deps.headers.incpaths`. |
+| `deps` | The rule's whole view of the dependencies' artifacts: `deps.headers.incpaths`. The job waits for every job that produces an artifact of a dependency, whichever fields the code reads. |
 | `config` | The configuration attributes the task reads: `config.os`. |
-| `task` | The task instance's name, such as `app@linux-amd64-gcc`. |
+| `task` | The task instance's full name, as errors name it, with its parameters and configuration: `app:level=2@linux-amd64-gcc`. |
 
 The same values are attributes of the module `jolt`, for code that doesn't
 use globals, such as a module the script imports:
@@ -117,9 +117,11 @@ whose keys are also attributes.
 
 The job runs `python3`, a [host program](tools-and-hosts.md#host-programs),
 without a `use host.python3` line: the workspace's own `host python3`
-definition if it has one, else `python3` on the `PATH` of the machine that
-runs the job, with the standard library beside it (`../lib/python3*`)
-readable.
+definition if it has one, with its `dirs`, else Jolt's fallback: `python3`
+on the `PATH` of the machine that runs the job, with the standard library
+beside it (`../lib/python3*`) readable. The fallback is used only for
+python jobs and isn't a builtin host program, so a workspace may define
+`host python3` without the error of redefining a builtin one.
 
 As for any job, only its inputs are readable of the workspace (see
 [The sandbox](sandbox.md)). A module the script imports from the
@@ -137,8 +139,9 @@ job {
 ## Fingerprint and failure
 
 The job's fingerprint includes the script's content or the inline code
-(comments too), the arguments, the value of every global, and the
-identity of `python3`. Changing any of them runs the job again.
+(comments too), the arguments, the value of every global (`task`, and so
+the task instance's parameters and configuration, and the whole of `deps`
+included), and the identity of `python3`. Changing any of them runs the job again.
 
 An exception or a non-zero exit (`sys.exit(3)`) fails the job like any
 command; its output and the traceback are in the job's log.
