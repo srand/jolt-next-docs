@@ -57,6 +57,15 @@ artifacts. The images that jobs run in (`root = task <image>`), which it
 also holds unpacked, count toward the limit and are evicted the same way,
 except while a job runs in one.
 
+Each job that runs has a staging directory in the local cache's `jobs/`
+(a worker's in `worker/jobs/`), which it removes when it ends. A build that
+is killed (`kill -9`, the out-of-memory killer, a CI job's time
+limit) can't, so every job holds a lock on its staging directory that the
+system releases when the process ends. Opening the local cache, which
+every `jolt` command and worker does, and making room in it remove the
+staging directories that no process holds; those of jobs running in other
+builds stay.
+
 Each file's content hash is checked once, when it is stored (a file from
 the shared cache is also checked as it arrives), and the result is
 recorded with the file's inode number, size, modification time and change
@@ -270,4 +279,6 @@ requested task instances from the local cache, and their directories in
 `.jolt/log` and the whole local cache, which all your workspaces share, so
 it asks first (`--yes` skips the question), including the unpacked images
 that jobs run in. Artifacts that a running build holds, and images that a
-running job uses, are never removed.
+running job uses, are never removed. Either form also removes the staging
+directories that killed builds left, and counts them in the space it says
+it freed.

@@ -83,6 +83,13 @@ CPUs for its `cmake` job; a task gives it more with
   warning naming both. A process that starts while no job holds
   a CPU records its own limit, so a changed setting takes effect once the
   machine is idle.
+- **Staging.** A job takes its CPUs before its staging directory (its
+  sandbox's output, temp and home directories and the dependency
+  artifacts it reads) is made in the local cache, so a build stages only
+  the jobs that are about to run: with a CPU limit of 1, one at a time.
+  Waiting for CPUs doesn't count as staging time in `-v`'s
+  "staged in" (a job that waits for a [device](sandbox.md#capabilities)
+  waits for it first).
 - **Memory.** No new job starts while the machine's available memory is
   below a threshold (by default 10% of its RAM). A job that declares
   `memory` starts only when it fits beside the memory declared by the jobs

@@ -227,8 +227,12 @@ jolt clean [--yes] [<request>...]
   which all your workspaces share. It first prints the cache's size and
   directory and asks for confirmation.
 
+Both also remove the staging directories in the local cache that killed
+builds left, which no running job holds.
+
 It prints how much space it freed, and never removes an artifact that a
-running build holds or an unpacked image that a running job uses.
+running build holds, an unpacked image that a running job uses, or the
+staging directory of a running job.
 
 | Option | Meaning |
 | --- | --- |
