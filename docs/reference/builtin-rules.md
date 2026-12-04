@@ -2,7 +2,7 @@
 
 A builtin rule declares its params by short names, such as `sources`. Its
 family is the first part of its name: `cxx`, `cmake`, `meson`, `http`,
-`patch`, `git`, `googletest`, `oci`, `go`, `rust` or `protobuf`. A task sets a param in task scope by its task-scope
+`patch`, `git`, `googletest`, `oci`, `go`, `rust`, `protobuf` or `flatbuffers`. A task sets a param in task scope by its task-scope
 address `<family>.<name>` (`cxx.sources`), which every rule of the family
 the task uses receives, and in a `use rule.<name> { ... }` block by its
 short name (`sources`), for that rule only. The tables list both. See
@@ -372,6 +372,37 @@ The fingerprint of a `protobuf.generate` job covers its `.proto` files,
 those of its dependencies' `proto` artifacts and those below its import
 paths, which it may import, the params, and the identities of protoc and
 of the plugins it runs.
+
+## rule.flatbuffers.cxx, rule.flatbuffers.go and rule.flatbuffers.rust
+
+Generate C++, Go or Rust from FlatBuffers schemas with one
+`flatbuffers.generate` job that runs flatc for all of `schemas`; they
+compile nothing. A task assigns the use to a result and passes it to a rule
+of the language. Guide, with an example: [FlatBuffers](../guide/flatbuffers.md).
+
+| Param | Task-scope address | Type | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `schemas` | `flatbuffers.schemas` | `list<path>` | required | The `.fbs` files to generate code for; empty is an error naming the task. |
+| `include_paths` | `flatbuffers.include_paths` | `list<path>` | the directories of `schemas` | flatc's `-I` directories, to which the `incpaths` of the dependencies' `flatbuffers` artifacts are added. |
+| `grpc` | `flatbuffers.grpc` | `bool` | `false` | Also generate gRPC services (`--grpc`; flatc writes none for Rust). |
+| `flags` | `flatbuffers.flags` | `list<string>` | `[]` | More flatc options, after Jolt's, as `--gen-object-api`. |
+| `flatc` | `flatbuffers.flatc` | `tool` | `host.flatc` | The flatc that runs. |
+| `package` | `flatbuffers.package` | `path` | required | `rule.flatbuffers.go`: the directory of the Go module the generated files belong to, relative to the recipe; the generated Go package is named after its last element. |
+
+| Rule | Result fields |
+| --- | --- |
+| `rule.flatbuffers.cxx` | `sources`: the `.grpc.fb.cc` files with gRPC (none without); `headers`: the `<name>_generated.h` (and `.grpc.fb.h`) files; `incpaths`: their directory |
+| `rule.flatbuffers.go` | `sources`: `<package>/<name>_generated.go` (and `<service>_grpc.go` for each `rpc_service` with gRPC), by their paths below the module |
+| `rule.flatbuffers.rust` | `dir`: the directory `rust/` of the generated `<name>_generated.rs` files, for `rule.rust.executable`'s and `rule.rust.test`'s `generated` |
+
+| Artifact | Fields | Transitive |
+| --- | --- | --- |
+| `flatbuffers` | `files`: `schemas`; `incpaths`: `include_paths` | no |
+
+The fingerprint of a `flatbuffers.generate` job covers its schemas, those
+of its dependencies' `flatbuffers` artifacts and the `.fbs` files below
+its include paths, which they may include, the params, and the identity of
+flatc.
 
 ## rule.oci.pull
 

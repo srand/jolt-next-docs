@@ -243,6 +243,9 @@ exports.
 | `rule.protobuf.cxx` | `sources`, `headers`, `incpaths` |
 | `rule.protobuf.go` | `sources` |
 | `rule.protobuf.rust` | `dir` |
+| `rule.flatbuffers.cxx` | `sources`, `headers`, `incpaths` |
+| `rule.flatbuffers.go` | `sources` |
+| `rule.flatbuffers.rust` | `dir` |
 
 A later use line passes such a field to a path param, and its jobs wait for
 the job that produces it:

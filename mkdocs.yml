@@ -47,6 +47,7 @@ nav:
       - Go programs: guide/go.md
       - Rust programs: guide/rust.md
       - Protocol buffers: guide/protobuf.md
+      - FlatBuffers: guide/flatbuffers.md
       - Common recipes: guide/recipes.md
   - Caching and fingerprints: caching.md
   - The shared cache: shared-cache.md

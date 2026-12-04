@@ -193,7 +193,8 @@ The jobs of the rule may run the program: it is on their `PATH`, its
 Jolt ships builtin host programs that `rule.cmake` uses: `cmake` (with
 `dirs = ["../share/cmake-*"]`), `ninja` and `make`; and those of the
 protobuf rules: `protoc` (with `dirs = ["../include"]`, its well-known
-types), `grpc_cpp_plugin`, `protoc-gen-go` and `protoc-gen-go-grpc`. A
+types), `grpc_cpp_plugin`, `protoc-gen-go` and `protoc-gen-go-grpc`;
+and that of the FlatBuffers rules, `flatc`. A
 workspace may not define a host program with one of those names.
 
 A host program is a dependency on the machine, not on the workspace: the
