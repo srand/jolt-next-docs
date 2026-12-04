@@ -66,6 +66,24 @@ Paths can also name files that a job produces, such as the generated
 sources a code generator provides to a C++ rule; those stay symbolic until
 the job runs. See [Rules and jobs](../rules/writing-rules.md).
 
+`dir` keeps the kind of its path. The `dir` of a file a job produces, a
+file of a dependency's artifact or one a job of the same task produces, is
+the directory that holds it in that job's output, still produced by that
+job; for a file at the top of the output, it is the job's whole output. A
+job that reads it waits for that job and reads it as that job's output.
+That is how the default `import_paths` of the protobuf rules,
+`[for p in protos: p.dir]`, finds a `.proto` file a job generates:
+
+```
+task api {
+  pg = use rule.gen.proto      # a rule of the workspace whose job writes gen/api.proto
+  pb = use rule.protobuf.cxx { protos = pg.protos }
+}
+```
+
+Here `pb`'s import path is the directory `gen` of `pg`'s job's output, not
+a directory `api/gen` of the workspace.
+
 ### The path operator
 
 `p / s` is the path below the path `p` that the string `s` names. `s` is

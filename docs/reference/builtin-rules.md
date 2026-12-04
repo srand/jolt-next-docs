@@ -374,7 +374,7 @@ an example: [Protocol buffers](../guide/protobuf.md).
 | Param | Task-scope address | Type | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `protos` | `protobuf.protos` | `list<path>` | required | The `.proto` files to generate code for; empty is an error naming the task. |
-| `import_paths` | `protobuf.import_paths` | `list<path>` | the directories of `protos` | protoc's `-I` directories, to which the `incpaths` of the dependencies' `proto` artifacts are added. |
+| `import_paths` | `protobuf.import_paths` | `list<path>` | the directories of `protos` (`p.dir`; for a `.proto` file a job produces, the directory that holds it in that job's output) | protoc's `-I` directories, to which the `incpaths` of the dependencies' `proto` artifacts are added. |
 | `grpc` | `protobuf.grpc` | `bool` | `false` | Also generate gRPC services, for C++ and Go for each `.proto` file that declares a `service`. For C++ and Go, a `.proto` file a job produces is then an evaluation error naming the file and `grpc`. |
 | `protoc` | `protobuf.protoc` | `tool` | `host.protoc` | The protoc that runs. |
 | `grpc_cpp_plugin` | `protobuf.grpc_cpp_plugin` | `tool` | `host.grpc_cpp_plugin` | `rule.protobuf.cxx`: the gRPC plugin, run with `grpc = true`. |
@@ -415,7 +415,7 @@ of the language. Guide, with an example: [FlatBuffers](../guide/flatbuffers.md).
 | Param | Task-scope address | Type | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `schemas` | `flatbuffers.schemas` | `list<path>` | required | The `.fbs` files to generate code for; empty is an error naming the task. |
-| `include_paths` | `flatbuffers.include_paths` | `list<path>` | the directories of `schemas` | flatc's `-I` directories, to which the `incpaths` of the dependencies' `flatbuffers` artifacts are added. |
+| `include_paths` | `flatbuffers.include_paths` | `list<path>` | the directories of `schemas` (`s.dir`; for a schema a job produces, the directory that holds it in that job's output) | flatc's `-I` directories, to which the `incpaths` of the dependencies' `flatbuffers` artifacts are added. |
 | `grpc` | `flatbuffers.grpc` | `bool` | `false` | Also generate gRPC services (`--grpc`; flatc writes none for Rust). For C++ and Go, a schema a job produces is then an evaluation error naming the schema and `grpc`; for Go, so is a schema whose namespace's last element isn't the Go package's name. |
 | `flags` | `flatbuffers.flags` | `list<string>` | `[]` | More flatc options, after Jolt's, as `--gen-object-api`. |
 | `flatc` | `flatbuffers.flatc` | `tool` | `host.flatc` | The flatc that runs. |
@@ -429,7 +429,7 @@ of the language. Guide, with an example: [FlatBuffers](../guide/flatbuffers.md).
 
 | Artifact | Fields | Transitive |
 | --- | --- | --- |
-| `flatbuffers` | `files`: `schemas`; `incpaths`: `include_paths` | no |
+| `flatbuffers` | `files`: `schemas`; `incpaths`: `include_paths` | yes, except through a private dependency |
 
 The fingerprint of a `flatbuffers.generate` job covers its schemas, those
 of its dependencies' `flatbuffers` artifacts and the `.fbs` files below

@@ -111,7 +111,12 @@ A build of `zlib` above runs:
   `cmake.edge` job per edge that the targets (or `all`) and the install
   need. It runs no command;
 - one **`cmake.edge`** job per edge, such as `adler32.c.o` and `libz.a`,
-  each running the edge's command with `/bin/sh -c`;
+  each running the edge's command with `/bin/sh -c`. The edge that makes a
+  target's versioned links (`cmake -E cmake_symlink_library` or
+  `cmake_symlink_executable`, for a target with `VERSION` or `SOVERSION`:
+  `libz.so` and `libz.so.1` to `libz.so.1.3.1`) runs in the job that links
+  the target, after its command, so that the links and their target are in
+  one artifact;
 - a **`cmake.install`** job, which installs what the edges built into
   `install/`.
 

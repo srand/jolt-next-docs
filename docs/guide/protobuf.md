@@ -64,6 +64,10 @@ services, and only those with one get `.grpc.pb.cc` and `.grpc.pb.h` in
 the result (for Go, `_grpc.pb.go`). So with `grpc = true`, `protos` are
 files of the workspace: a `.proto` file that a job produces, the task's
 own or a dependency's, is an evaluation error naming it and `grpc`.
+Without `grpc`, such a file is compiled as any other: the default
+`import_paths`, the `dir` of each of `protos`, is then the directory that
+holds it in the output of the job that produces it
+([paths](../language/types.md#paths)).
 
 ## Go
 
