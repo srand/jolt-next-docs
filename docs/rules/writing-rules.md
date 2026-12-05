@@ -19,6 +19,11 @@ workspace {
 }
 ```
 
+`rules` may list several directories, as `rules = ["rules", "tools/rules"]`;
+the rules of each are the workspace's, and a name defined in two of them
+is an error (see
+[Rules directories](../reference/workspace.md#rules-directories)).
+
 A rule `rule proto.cxx { ... }` in `rules/proto.rules` is used by tasks as
 `use rule.proto.cxx`. Rule names may be dotted; the first part is the
 rule's family (`proto`). A workspace rule may not have the name of a
@@ -237,6 +242,7 @@ jobs:
 | `caps.network` | The network of the machine that runs it instead of the sandbox's private loopback. |
 | `caps.kvm` | `/dev/kvm`, read and write, on a machine that has it. |
 | `caps.device.<name>` | The device the machine declares as `<name>`, one job at a time. |
+| `caps.sandbox` | No violation detection, so that the Jolt sandboxes the job starts detect their own; it stays confined ([Sandbox](sandbox.md#capabilities)). |
 | `caps.secret.<name>` | The secret `<name>`, as `$JOLT_SECRET_<NAME>` and the file `secrets/<name>` of its temp directory. |
 
 A rule grants one with `use caps.<name>` in its body, like

@@ -33,7 +33,7 @@ the file.
 | --- | --- | --- |
 | `default_config` | a configuration name | The configuration of build requests without `@<config>`. Without it, the builtin configuration `host` is used. |
 | `host_toolchain` | a toolchain name | The C/C++ toolchain (of kind gcc, clang or msvc, builtin or defined in the rules directory) of the builtin configuration `host`, instead of the one `cc` on `PATH` belongs to; for example a toolchain for `rustc`'s host triple, which links Rust build scripts when a Rust job cross-compiles. Naming no toolchain, or a go or rust one, is an error. |
-| `rules` | string | The directory, relative to the workspace root, that holds the workspace's `*.rules` and `*.classes` files. |
+| `rules` | string, or list of strings | The workspace's rules directories, relative to the workspace root, that hold its `*.rules` and `*.classes` files: one, as `rules = "rules"`, or several, as `rules = ["rules", "build/rules"]`. See [Rules directories](#rules-directories). |
 | `exclude` | list of strings | Directories, relative to the workspace root, that recipe discovery doesn't walk. |
 | `include` | list | Directories, relative to the workspace root, each holding another project's `jolt.workspace`, whose recipes are part of the build, and remote includes `{ url = "https://...", sha256 = "..." }`, archives of recipes pinned by their hash. See [Including another workspace](#including-another-workspace) and [Remote includes](#remote-includes). |
 | `cache { url = ... }` | block | The address of the shared cache. Must be `https://`. |
@@ -60,6 +60,39 @@ against the OS's root certificates plus those in `ca`; see
 [The shared cache](../shared-cache.md).
 
 > The build cluster is being built; `scheduler` has no effect yet.
+
+### Rules directories
+
+`rules` names one rules directory or a list of them:
+
+```jolt
+workspace {
+  rules = [
+    "rules",
+    "tools/rules",
+  ]
+}
+```
+
+Of each directory, Jolt reads the `*.rules` and `*.classes` files directly
+in it, not those of its subdirectories. Wherever this documentation says
+the workspace's rules directory, it means each of them: the rules,
+classes, host programs, system libraries and toolchains of every listed
+directory are the workspace's, and `jolt fmt` formats the files of each.
+`rules = []`, like a `workspace` block without `rules`, gives the
+workspace no rules directory.
+
+The order of the list doesn't matter. These are errors, and no build
+starts:
+
+- a rule, class, host program, system library or toolchain defined in two
+  files, of one rules directory or of two; the error names it and both
+  files and lines;
+- a listed directory that doesn't exist, or isn't a directory; the error
+  names it and the line of its entry in `jolt.workspace`;
+- a directory listed twice, also as another spelling of the same path
+  (`rules` and `./rules/`); the error names it and the lines of both
+  entries.
 
 ## client.conf: your own cluster
 
@@ -130,7 +163,7 @@ workspace {
   `host_toolchain`, `cache`, `scheduler` and `ca` are checked like any,
   and otherwise not used.
 - Its recipes see the rules, classes, host programs and system libraries
-  of its own rules directory, and the builtin ones, and no others; your
+  of its own rules directories, and the builtin ones, and no others; your
   recipes don't see its rules either. The same name in two workspaces'
   rules directories isn't an error. Presets are also each workspace's
   own, and so are toolchain definitions: its own `config` blocks name its
@@ -141,6 +174,9 @@ workspace {
   entries.
 - Its artifacts go to `.jolt/out` of the workspace root; its own `.jolt`
   is neither read nor written.
+- Your recipes can amend its tasks with `override task <task> { ... }`,
+  for example to download another version of a package, without changing
+  its recipes ([Overriding included tasks](../language/overrides.md)).
 
 An include entry is an error, naming its file and line, if the directory
 doesn't exist, holds no `jolt.workspace`, lies outside the workspace root
@@ -233,8 +269,18 @@ config cortex-m4-gcc {
 | `toolchain` | yes | A builtin toolchain (`gcc`, `clang`, `msvc`, `go`) or one the rules directory defines, or a list of them with at most one C/C++ toolchain and one go toolchain. |
 | `sysroot` | no | The sysroot passed to every compile and link. |
 | `root` | no | `task <task>[@<config>]`: the task whose image's root file system the configuration's jobs run in, built in host or the configuration after `@`. See [Running jobs inside an image](../guide/containers.md#running-jobs-inside-an-image). |
-| `exec { os, arch }` | when `os = "none"` | The execution platform; defaults to `os` and `arch`. |
+| `exec { os, arch }` | when `os = "none"` | The execution platform; defaults to `os` and `arch`. It may hold `use preset.<name>` lines for the tasks built in it. |
 | any other name | no | Your own attribute, read as `config.<name>`. |
+
+A `config` block (and its `exec` block) may also hold `use preset.<name>`
+lines, any number. They aren't attributes: every task instance built in
+the configuration gets the presets' values, before everything else it
+gets, and the execution platform `<name>.exec` gets those of the `exec`
+block instead. The presets are those of the workspace's own `jolt.build`
+files. The `use preset` lines of every configuration are checked in every
+build, whichever configuration it uses: an unknown preset, or an address
+no rule declares and no use block reads, fails the build. See
+[Build variants](../guide/configurations.md#build-variants-presets-for-a-configuration).
 
 A toolchain's version, its drivers and the task that provides it are set
 in its definition, `toolchain <name> : <base> { ... }` in a `*.rules` file

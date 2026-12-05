@@ -178,6 +178,12 @@ Files below `target/`, cargo's own output directory, aren't inputs. Build
 scripts (`build.rs`) and procedural macros run inside the job's sandbox,
 without network.
 
+The workspace's `.cargo/config.toml`, if it has one, is an input of every
+job that runs cargo, which gets it with `--config <path>`, so settings
+such as `[env]` or `[profile]` apply. No other cargo configuration is
+read: not your `~/.cargo/config.toml` nor that of a directory above the
+workspace.
+
 | Param | Task-scope address | Type | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `workspace` | `rust.workspace` | `path` | `"."` | The directory of the Cargo workspace: `Cargo.toml` and `Cargo.lock`; a directory of the workspace, not one a job produces. |

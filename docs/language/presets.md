@@ -82,6 +82,14 @@ every task the component generates, before the values of the component and
 its classes. In a task block of a class, it applies to the tasks that block
 generates.
 
+## Presets of a configuration
+
+A configuration in `jolt.workspace` can apply presets to every task built
+in it, with `use preset.<name>` lines in its `config` block, as for debug
+and release builds. Those values come before everything else a task gets,
+also before the presets of its own `use preset` lines. See
+[Build variants](../guide/configurations.md#build-variants-presets-for-a-configuration).
+
 ## Fingerprints
 
 A preset's values reach rules like the task's own values, and change

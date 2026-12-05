@@ -11,7 +11,10 @@ turn it off; a job whose sandbox can't be set up fails.
 - the dependency artifacts its rule reads, including the programs of its
   [tools](tools-and-hosts.md#tools);
 - its toolchain: the toolchain's installation directory, the compiler's
-  default include and library directories, the configuration's sysroot,
+  default include and library directories (for a clang with which
+  `-stdlib=libc++` works, also libc++'s include directories, such as
+  `/usr/lib/llvm-21/include/c++/v1`, whatever `-stdlib` the job uses),
+  the configuration's sysroot,
   and the loader and shared libraries of the toolchain's programs (for a
   toolchain from a task or from Nix, see
   [Configurations and toolchains](../guide/configurations.md)). Of the
@@ -24,33 +27,54 @@ turn it off; a job whose sandbox can't be set up fails.
 - its own output, temp and home directories;
 - the system files and devices that ordinary programs need (below).
 
-Everything else looks to the job as if it doesn't exist. Trying to read,
-list, run or write a path that exists outside what the job may access
-fails the job, even if its command exits with 0, with an error naming the
-job, each path and the kind of access (read, list, execute or write).
-Probing a path that doesn't exist at all is fine: the job just sees that
-it doesn't exist.
+Everything else looks to the job as if it doesn't exist. Some attempts to
+reach it fail the job, even if its command exits with 0, with an error
+naming the job, each path and the kind of access (read, list, execute or
+write):
+
+- reading, listing or checking a path that exists below the workspace
+  root, the local cache's directory or your home directory, where the job
+  would see your files;
+- running a program that exists anywhere on the machine, such as
+  `/usr/bin/git` when the rule doesn't use `host.git`;
+- writing anywhere outside what the job may write (below).
+
+Anything else is fine: a program that looks for `/etc/ssl`, `/dev/tty`,
+locale files or a name in each directory of `PATH` just sees that they
+don't exist.
 
 ### System library directories
 
 `/lib`, `/lib32`, `/lib64`, `/libx32`, `/usr/lib`, `/usr/lib32`,
-`/usr/lib64`, `/usr/libx32`, `/usr/local/lib` and `/usr/local/lib64`, and
-the directories directly in them, such as the multiarch directory
-`/usr/lib/x86_64-linux-gnu`, are the machine's **system library
-directories**, where every library the machine has installed lives. When
+`/usr/lib64`, `/usr/libx32`, `/usr/local/lib` and `/usr/local/lib64`; a
+cross toolchain's `/usr/<triple>/lib`, `lib32`, `lib64` and `libx32`, and
+those of `/usr/local/<triple>`, such as Debian's
+`/usr/aarch64-linux-gnu/lib`; and the directories directly in them, such
+as the multiarch directory `/usr/lib/x86_64-linux-gnu`, are the machine's
+**system library directories**, where every library the machine has
+installed lives. When
 the compiler reports one of them among its default library directories, a
 job reads of it only the toolchain's **runtime files**, the files that its
 toolchain's identity covers:
 
 - what the C and C++ drivers read when they link a minimal program, as an
-  executable and as a shared library, as their `-v` output and the
-  linker's `--trace` name them. With Ubuntu's gcc 15 and clang 21 that is,
-  from the system library directories, `Scrt1.o`, `crti.o`, `crtn.o`,
-  `libc.so` and the files it names (`libc.so.6`, `libc_nonshared.a` and the
-  loader `ld-linux-x86-64.so.2`), `libm.so` and the files it names
-  (`libm.so.6`, `libmvec.so.1`) and `libgcc_s.so.1`;
-- and, where the library directories hold them, `crt1.o`, `crti.o`,
-  `crtn.o`, `libc.so`, `libm.so`, `libm.a`, `libpthread`, `libdl`, `librt`,
+  executable, as a shared library and as a static executable (`-static`),
+  as their `-v` output and the linker's `--trace` name them, following
+  linker scripts. With Ubuntu's gcc 15 and clang 21 that is, from the
+  system library directories, `Scrt1.o`, `crti.o`, `crtn.o`, `libc.so` and
+  the files it names (`libc.so.6`, `libc_nonshared.a` and the loader
+  `ld-linux-x86-64.so.2`), `libm.so` and the files it names (`libm.so.6`,
+  `libmvec.so.1`) and `libgcc_s.so.1`, and for the static link `crt1.o`,
+  `libc.a`, and `libm.a` and the files it names (`libm-2.43.a`,
+  `libmvec.a`). A toolchain that can't link statically, without `libc.a`,
+  goes without these: only a job's `-static` link then fails;
+- for a clang with which `-stdlib=libc++` works, what its C++ driver reads
+  when it links a minimal program with `-stdlib=libc++`: with Ubuntu's
+  clang 21, `libc++.so` and the files it names (`libc++.so.1`,
+  `libc++abi.so`);
+- and, where the library directories hold them, `crt1.o`, `rcrt1.o`,
+  `crti.o`, `crtn.o`, `libc.so`, `libc.a`, `libm.so`, `libm.a`,
+  `libpthread`, `libdl`, `librt`,
   `libutil`, `libresolv` and `libatomic` (`.so` and `.a`), `libstdc++.so`,
   `libstdc++.a`, `libsupc++.a`, `libc++.so`, `libgcc.a`, `libgcc_s.so` and
   `libgcc_eh.a`, each the first the compiler's `-print-file-name` finds.
@@ -59,14 +83,18 @@ The compiler's own directories below them, such as gcc's
 `/usr/lib/gcc/x86_64-linux-gnu/16` or clang's `/usr/lib/llvm-21/lib`, it
 reads whole: that is where clang finds the GCC installation whose
 libstdc++ it uses. Any other library of a system library directory, such
-as `libz.so`, a job links only as a
+as `libz.so` of `/usr/lib/x86_64-linux-gnu` or of
+`/usr/aarch64-linux-gnu/lib`, a job links only as a
 [system library](../guide/system-libraries.md) it requires: a link with
 `cxx.libs = ["z"]` doesn't find it.
 
 ## What a job can write
 
 Only its output directory (`${out}`), its temp directory and its home
-directory, plus devices such as `/dev/null`. The home and temp directories
+directory, plus devices such as `/dev/null`. On Linux the job sees them at
+`/jolt/out`, `/jolt/tmp` and `/jolt/home`, and the dependency artifacts it
+reads below `/jolt/deps`, the same paths on every machine, whatever the
+local cache's path and your user name. The home and temp directories
 are empty when the command starts and removed when the job ends. After the
 command ends, every process it started is killed.
 
@@ -132,6 +160,15 @@ its line and the value, and no build starts.
   `****`, and the value never appears in Jolt's output, logs,
   fingerprints, `jolt inspect` or anything sent to the scheduler or the
   shared cache. Changing it doesn't run the job again.
+- **`caps.sandbox`**: for jobs that start Jolt sandboxes of their own, such
+  as Jolt's own tests. On Linux the job runs without violation detection:
+  Linux allows one seccomp listener per process, so the job gets none and
+  the sandboxes it starts install theirs and detect their own jobs'
+  violations. The job itself is confined as any other: what it can't see
+  still looks as if it doesn't exist, its writes outside its directories
+  are refused and its connections fail, but none of that is reported or
+  fails the job; it fails only when its command does. Any machine offers
+  it. On macOS and Windows it changes nothing but the fingerprint.
 
 ## Environment
 
@@ -139,7 +176,7 @@ A job's environment holds only:
 
 | Variable | Value |
 | --- | --- |
-| `PATH` | The directories of its toolchain's programs and of its host programs. |
+| `PATH` | The directories of its toolchain's programs, not of its runtime files or libraries, and of its host programs. A gcc or clang of the machine finds `as`, `ld` and `ar` there in its own directories, never in those of your shell's `PATH` ([Configurations and toolchains](../guide/configurations.md#toolchains-installed-on-the-machine)). |
 | `HOME` | Its private home directory. |
 | `TMPDIR`, `TEMP`, `TMP` | Its private temp directory. |
 | `LANG` | `C.UTF-8` |
@@ -183,8 +220,9 @@ file system can.
 
 ## Paths in the artifacts
 
-Jobs see the real paths of the machine that runs them, but the C/C++
-compiles and links write fixed paths into what they produce: the workspace
+Jobs see the real paths of the workspace, the toolchain and host
+programs, and on Linux their own directories at fixed paths (above). The
+C/C++ compiles and links write fixed paths into what they produce: the workspace
 root is `/jolt/ws`, the job's output directory `/jolt/out`, a staged
 dependency artifact `/jolt/deps/<config>/<task>/<artifact>`, the temp
 directory `/jolt/tmp` and the home directory `/jolt/home` (`J:\ws` and so

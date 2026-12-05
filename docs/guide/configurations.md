@@ -74,6 +74,100 @@ are errors that say to define a toolchain instead.
 > or a path on the machine, or relative to what. The example above assumes
 > a path relative to `jolt.workspace`.
 
+### Build variants: presets for a configuration
+
+A configuration can set rule params for every task built in it with
+`use preset.<name>` lines in its block. That is how debug and release
+builds are written without each task naming the variant:
+
+```jolt
+config linux-amd64-gcc-debug {
+  os        = "linux"
+  arch      = "amd64"
+  toolchain = "gcc"
+  use preset.debug
+}
+
+config linux-amd64-gcc-release {
+  os        = "linux"
+  arch      = "amd64"
+  toolchain = "gcc"
+  use preset.release
+}
+```
+
+where a `jolt.build` of the workspace defines the
+[presets](../language/presets.md):
+
+```jolt
+preset debug {
+  cxx.optimize   = "debug"
+  cxx.debug_info = true
+}
+
+preset release {
+  cxx.optimize   = "speed"
+  cxx.debug_info = false
+  cxx.defines   += ["NDEBUG"]
+}
+```
+
+`jolt build app@linux-amd64-gcc-release` compiles with `-O2 -DNDEBUG` and
+without `-g`, and so does every task `app` requires, including the tasks
+of [included workspaces](../reference/workspace.md#including-another-workspace).
+
+- The presets apply in the order of the `use preset` lines, before
+  everything else a task gets: the values it inherits from a base task,
+  the presets of its own `use preset` lines and its own assignments. In
+  each of these, `name = value` replaces the configuration's value and
+  `name += [...]` appends to it, so a task can still override what it
+  needs.
+- They are the presets of the `jolt.build` files of the workspace whose
+  `jolt.workspace` holds the config block. A name that isn't one of them
+  is an error naming the preset, the configuration and the `use` line.
+- A value at an address that no rule of a task declares is ignored for
+  that task: `cxx.optimize` doesn't concern a task built only with
+  `rule.go.executable`. An address that no rule declares at all, builtin
+  or of the rules directories of the workspace and the workspaces it
+  includes, and that no use block of a task reads (as `${app.level}` in
+  `use rule.cxx.executable { defines += ["LEVEL=${app.level}"] }`), is an
+  error naming the address, the preset's line and the configuration: it
+  catches a typo such as `cxx.optimise`.
+- The `use preset` lines of every config block and `exec` block are
+  checked once the recipes are discovered, whichever configuration the
+  build uses: a typo in the release configuration's presets fails a debug
+  build too, and `jolt list`, `jolt inspect` and the editor's diagnostics
+  report it, as for an unknown toolchain.
+- A `use preset` line isn't an attribute: it defines no `config.<name>`.
+  The presets' values reach fingerprints only through the rules that read
+  them, so a job whose rules read none of them, such as the job of a rule
+  of your own that declares none of their addresses, has the same
+  fingerprint in both configurations and is built once.
+- The execution platform `<name>.exec` doesn't get the configuration's
+  presets. Its `exec` block may have `use preset` lines of its own, which
+  apply to the tools built for it:
+
+  ```jolt
+  config linux-amd64-gcc-debug {
+    os        = "linux"
+    arch      = "amd64"
+    toolchain = "gcc"
+    use preset.debug
+    exec {
+      os   = "linux"
+      arch = "amd64"
+      use preset.release
+    }
+  }
+  ```
+
+  Here a code generator required with `@exec` is built optimized, while
+  the program is built for debugging. When the execution platform has the
+  configuration's own OS and architecture and either block has `use
+  preset` lines, `<name>.exec` is a configuration of its own: the tools
+  built in it get only the `exec` block's presets, and the builtin
+  toolchain of the kind of a toolchain that a task provides.
+
 ### Choosing a configuration
 
 `jolt build app@linux-arm64-clang` builds in that configuration;
@@ -174,8 +268,23 @@ runs the job. Its **identity**, which is part of every compile and link
 fingerprint, covers the toolchain kind and version, the content of the
 driver and the programs it runs (such as `cc1plus`, `as` and `ld`), the
 files of its default include directories and of the sysroot, and its C
-and C++ runtime files. Upgrading the compiler therefore rebuilds what it
-compiled; your checkout path or user name never does.
+and C++ runtime files, those its minimal dynamic, shared and static links
+read. For clang, when `-stdlib=libc++` works with it, it also covers
+libc++'s include directories and runtime files, whatever `-stdlib` a task
+uses. Upgrading the compiler therefore rebuilds what it compiled; your
+checkout path or user name never does.
+
+The `as` and `ld` that a gcc or clang of the machine runs by name, and
+the archiver `ar` that `cxx.archive` runs (and CMake and Meson are given),
+each also with the target as a prefix (`x86_64-linux-gnu-ar`), are those
+of its program directories (`-print-search-dirs`) and of its drivers'
+directories, both as named or found on `PATH` (`/usr/bin` for
+`/usr/bin/clang++`) and as their links resolve (`/usr/lib/llvm-21/bin`),
+never those of your shell's `PATH`: in a `nix-shell`, where `ld` on `PATH`
+is Nix's wrapper script and `ar` Nix's, the machine's clang still links
+with `/usr/bin/ld` and archives with `/usr/bin/ar`, and the toolchain's
+identity is the same as outside it. Ubuntu's gcc, whose target is
+`x86_64-linux-gnu`, archives with `/usr/bin/x86_64-linux-gnu-ar`.
 
 ### Nix toolchains
 

@@ -5,7 +5,7 @@
 | File | Where | Holds |
 | --- | --- | --- |
 | `jolt.workspace` | The workspace root, exactly one | One `workspace` block and any number of `config` blocks. See [jolt.workspace](../reference/workspace.md). |
-| `jolt.build` | Any directory, at most one per directory | `task`, `component` and `preset` blocks. These files are the **recipes**. |
+| `jolt.build` | Any directory, at most one per directory | `task`, `component`, `preset` and `override task` blocks. These files are the **recipes**. |
 | `*.rules` | The workspace's rules directory | `rule`, `host`, `syslib` and `toolchain` definitions. See [Writing rules](../rules/writing-rules.md) and [Named toolchains](../guide/configurations.md#named-toolchains). |
 | `*.classes` | The workspace's rules directory | `class` definitions. See [Classes and components](classes.md). |
 
@@ -17,6 +17,13 @@ workspace {
   rules          = "build/rules"
 }
 ```
+
+`rules` may also list several directories, as
+`rules = ["build/rules", "tools/rules"]`; each holds rules of the
+workspace (see
+[Rules directories](../reference/workspace.md#rules-directories)). Only
+the files directly in a rules directory are read, not those of its
+subdirectories.
 
 A rule defined in `build/rules/pb.rules` is then used as
 `rule.pb`, a class in `build/rules/cxx.classes` as `class.<name>`, and

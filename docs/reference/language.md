@@ -28,7 +28,7 @@ explains each part with examples.
 | File | Top-level blocks |
 | --- | --- |
 | `jolt.workspace` | `workspace { ... }` (exactly one), `config <name> { ... }` |
-| `jolt.build` | `task`, `component`, `preset` |
+| `jolt.build` | `task`, `component`, `preset`, `override task` |
 | `*.rules` | `rule`, `host`, `syslib`, `toolchain` |
 | `*.classes` | `class` |
 
@@ -39,6 +39,7 @@ explains each part with examples.
 | `task <name> { ... }` | `jolt.build`, class, component | Defines a task. In a class the name may use `${name}`; in a component it names a generated task to adjust. |
 | `task <name> : <base> { ... }` | `jolt.build` | Defines a task that inherits from `<base>`. |
 | `preset <name> { ... }` | `jolt.build` | Defines a preset. |
+| `override task <task> { ... }` | `jolt.build` | Amends a task of an included workspace, after its own body: values, `requires`, `use preset` lines, use blocks of the task's rules, `resources` and `switch` blocks ([Overriding included tasks](../language/overrides.md)). |
 | `component <name> { ... }` | `jolt.build` | Defines a component. |
 | `rule <name> { ... }` | `*.rules` | Defines a rule, used as `rule.<name>`. |
 | `class <name> { ... }` | `*.classes` | Defines a class, used as `class.<name>`. |
@@ -47,15 +48,15 @@ explains each part with examples.
 | `toolchain <name> : <base> { version = "..."  cc = "..."  cxx = "..."  cl = "..."  task = <task> }` | `*.rules` | Defines a toolchain based on a builtin one (`gcc`, `clang`, `msvc`, `go`) or another definition, named in a configuration's `toolchain`. See [Named toolchains](../guide/configurations.md#named-toolchains). |
 | `<name> = <expr>`, `<name> += <list>` | most blocks | Sets or appends to a value. |
 | `param <name>: <type> [from <address>] [in [...]] [= <default>] [per_file]` | task, rule, class | Declares a parameter. In a rule, `<name>` is a single identifier, read in task scope at `<family>.<name>` or at the `from` address; `from` and `per_file` only in rules. |
-| `use rule.<name> [{ ... }]` | task, switch case | Applies a rule, optionally with values for it only, set by the rule's short param names. |
+| `use rule.<name> [{ ... }]` | task, switch case, override (with a block) | Applies a rule, optionally with values for it only, set by the rule's short param names. |
 | `<result> = use rule.<name> [{ ... }]` | task, switch case | Applies a rule and assigns it to a result: what the rule provides becomes the fields `<result>.<name>`, not task-scope values. |
 | `inherit none`, `inherit [<param>, ...]` | use block of `use rule.<name>` | Limits which task-scope values of the rule's family the block inherits; at most one per block. |
 | `use <result>` | use block of `use rule.<name>` | Appends each field of the result to the rule's param of the same name. |
-| `use preset.<name>` | task, preset, component, class task block, use block of `use rule.<name>` | Applies a preset; in a use block, to that rule only. |
+| `use preset.<name>` | task, preset, component, class task block, override, use block of `use rule.<name>` | Applies a preset; in a use block, to that rule only. |
 | `use class.<name> [{ ... }]` | component, class | Applies a class. |
 | `use config.<name>` | task (at most one, not in a switch) | Pins the task's configuration: its instances are always built in `<name>`. |
 | `use host.<name>` | rule, use block of `use rule.<name>` | Makes a host program available to the rule's jobs ([host programs](../rules/tools-and-hosts.md#host-programs)). |
-| `use caps.<name>` | rule, use block of `use rule.<name>` | Grants the rule's jobs a [capability](../rules/writing-rules.md#capabilities): `caps.network`, `caps.kvm`, `caps.device.<name>` or `caps.secret.<name>`. |
+| `use caps.<name>` | rule, use block of `use rule.<name>` | Grants the rule's jobs a [capability](../rules/writing-rules.md#capabilities): `caps.network`, `caps.kvm`, `caps.device.<name>`, `caps.secret.<name>` or `caps.sandbox`. |
 | `requires = [...]`, `requires += [...]` | task (not a preset) | Declares dependencies. Entries: `t`, `t { p = v }`, `t@c`, `t@c { p = v }`, `t@exec`, `private t`, `syslib.<name>`. |
 | `local = true` | task, class task block, component task block | With `--remote`, the task's jobs run on the client, never on the cluster. A bool, `false` by default; inherited from a base task; not part of any fingerprint. |
 | `env = [...]` | task | Environment variables passed into the task's jobs. |
@@ -65,7 +66,7 @@ explains each part with examples.
 | `for each <x> in <list> { ... }` | rule | Repeats its body for each element. |
 | `job [<kind>] { ... }` | rule | Declares a job: plain (`inputs`, `outputs`, `run`, and optionally `candidates` and `depfile`) or a primitive kind such as `cxx.compile`. |
 | `run = python [<script>, <arg>, ...]`, `run = python { <code> }` | plain job | The job's command as a Python script or inline Python code, with the rule's values as globals and module `jolt` ([Python jobs](../rules/python.md)). The inline code ends at the `}` that closes it outside Python's strings and comments. |
-| `resources [<kind>] { ... }` | job, task | `cpus`, `memory`, `timeout`. In a task, optionally for one job kind. |
+| `resources [<kind>] { ... }` | job, task, override | `cpus`, `memory`, `timeout`. In a task, optionally for one job kind. |
 | `tool <name> = task <task>[@<config>]` | rule | Makes a task's program available as `${<name>}`. |
 | `provides <name> += <list>` | rule | Provides a value by short name: the field `<result>.<name>` of an assigned use, or else added to the task-scope value `<family>.<name>` of the rule's own family for the use lines that follow. |
 | `exec { os = ..., arch = ... }` | config | The execution platform. |

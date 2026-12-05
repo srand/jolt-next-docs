@@ -123,6 +123,11 @@ beside it (`../lib/python3*`) readable. The fallback is used only for
 python jobs and isn't a builtin host program, so a workspace may define
 `host python3` without the error of redefining a builtin one.
 
+`python3` runs with `-I -S -B`: `PYTHON*` variables and the user's site
+directory are ignored, the `site` module isn't imported, so no site
+directory of the machine or of the host program is on `sys.path`, and no
+bytecode is written.
+
 As for any job, only its inputs are readable of the workspace (see
 [The sandbox](sandbox.md)). A module the script imports from the
 workspace must be one of the job's inputs; the directory of the script

@@ -151,7 +151,8 @@ changing the cache:
   system libraries, rules in order, and named artifacts with their fields;
 - under each rule, each of its params with its final value and where that
   value came from, with file and line: the rule's use block, the task, a
-  preset, a class, a component, a base task, a value an earlier rule
+  preset, a class, a component, a base task, an
+  [override](../language/overrides.md) of the task, a value an earlier rule
   provided, or the param's default. A value several contributions built,
   such as a list appended to with `+=`, names the last one and says so;
 - for each source that a `file` block matches, the per-file params whose
@@ -206,7 +207,8 @@ jolt fmt [--check] [<file>...]
 ```
 
 Rewrites recipe files in the canonical format: the given files, or every
-`jolt.build` of the workspace and every file of its rules directory.
+`jolt.build` of the workspace and every file of each of its rules
+directories.
 
 | Option | Meaning |
 | --- | --- |

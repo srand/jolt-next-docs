@@ -51,4 +51,4 @@ doesn't exist is an error naming it.
 The new task is separate from the base task: it is requested and required
 by its own name, and its params are bound like any task's.
 
-Next: [Classes and components](classes.md).
+Next: [Overriding included tasks](overrides.md).

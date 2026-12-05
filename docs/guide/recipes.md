@@ -233,6 +233,25 @@ task app {
 See [Remote includes](../reference/workspace.md#remote-includes) for
 every rule.
 
+### Another version of an included package
+
+To keep the collection's recipe and change only what it downloads,
+override its task instead of replacing it:
+
+```jolt
+# jolt.build
+override task zlib.src {
+  http.url    = "https://example.org/zlib-1.3.1.tar.gz"
+  http.sha256 = "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
+}
+```
+
+Every task that requires `zlib.src`, the collection's own included,
+builds from zlib 1.3.1; the task's other values stay as the collection
+wrote them. `override task zlib { cmake.options += ["ZLIB_COMPAT=ON"] }`
+adds a CMake option the same way. See
+[Overriding included tasks](../language/overrides.md).
+
 ## Debug and release builds
 
 Give a task a parameter and switch on it:

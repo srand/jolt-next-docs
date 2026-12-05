@@ -26,6 +26,7 @@ nav:
       - Per-file values: language/file-blocks.md
       - Presets: language/presets.md
       - Task inheritance: language/inheritance.md
+      - Overriding included tasks: language/overrides.md
       - Classes and components: language/classes.md
       - No hidden inputs: language/hermetic.md
   - Writing rules:
