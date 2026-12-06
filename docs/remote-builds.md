@@ -121,26 +121,39 @@ commit use the same files.
   derivation is dumped once per derivation path.
 - **On Linux, the evaluation is cached too.** Evaluating the shell
   (`nix-instantiate`) takes seconds, so on Linux Jolt records, while
-  `nix-instantiate` runs, every path outside `/nix/store` that it and the
-  processes it starts open, examine, list or look for and don't find: the
-  shell file and the files it imports, `nix.conf`, nixpkgs' `config.nix`
-  and overlays, the channel links. It keeps the derivation path in
+  `nix-instantiate` runs, every path outside `/nix/store`, `/proc`, `/sys`
+  and `/dev` that it and the processes it starts open, examine, list or
+  look for and don't find: the shell file and the files it imports,
+  `nix.conf`, nixpkgs' `config.nix` and overlays, the channel links. What
+  they create, write, remove or rename themselves, such as Nix's own
+  caches in `~/.cache/nix`, isn't kept. It keeps the derivation path in
   `nix-derivations/` with the inode number, size and modification time of
-  each of those files and directories (or that it was absent), the
-  `nix-instantiate` your `PATH` finds, and your environment variables.
-  The next build runs neither `nix-instantiate` nor `nix-shell` while all
-  of them are as they were and the derivation file is still in
-  `/nix/store`; any change, such as an edited file or a new
-  `~/.config/nixpkgs/config.nix`, evaluates the shell again. The variables
-  that change with the terminal or login don't count: `PWD`, `OLDPWD`,
-  `SHLVL`, `_`, `DISPLAY`, `WAYLAND_DISPLAY`, `WINDOWID`, `GPG_TTY`,
-  `DBUS_SESSION_BUS_ADDRESS`, `XDG_RUNTIME_DIR` and those starting with
-  `TERM`, `SSH_` or `XDG_SESSION_`. Not noticed: one of those variables
-  that the shell reads with `builtins.getEnv`, what a fetch without a
-  fixed hash (`builtins.fetchTarball` or `builtins.fetchGit` without
-  `sha256` or `rev`) would download now, and a change that leaves a
-  file's inode number, size and modification time as they were; run
-  `jolt build --probe-toolchains` to evaluate the shell again regardless.
+  each of those files and of each directory whose entries they listed;
+  the inode number of each directory they only passed through or
+  examined without listing it, such as the workspace root and your home
+  directory, and that it is still a directory; the absence of each path
+  they didn't find; the `nix-instantiate` your `PATH` finds; and your
+  environment variables. The next build runs neither `nix-instantiate`
+  nor `nix-shell` while all of them are as they were and the derivation
+  file is still in `/nix/store`; any change, such as an edited file or a
+  new `~/.config/nixpkgs/config.nix`, evaluates the shell again, but a new
+  file in the workspace root or your home directory doesn't. The
+  variables that change with the terminal or login don't count: `PWD`,
+  `OLDPWD`, `SHLVL`, `_`, `DISPLAY`, `WAYLAND_DISPLAY`, `WINDOWID`,
+  `GPG_TTY`, `DBUS_SESSION_BUS_ADDRESS`, `XDG_RUNTIME_DIR` and those
+  starting with `TERM`, `SSH_` or `XDG_SESSION_`; nor do those
+  `nix-shell` sets for each session: `NIX_BUILD_TOP`, `TMPDIR`, `TEMPDIR`,
+  `TMP` and `TEMP`. Jolt keeps one evaluation for each environment, so
+  that builds from a plain terminal and from inside `nix-shell`, whose
+  environments differ, each reuse their own, up to 8 for each shell file;
+  a ninth replaces the one used least recently. Not noticed: one of those
+  variables that the shell reads with `builtins.getEnv`, a change inside
+  a directory that was only passed through or examined (one that doesn't
+  replace it), what a fetch without a fixed hash (`builtins.fetchTarball`
+  or `builtins.fetchGit` without `sha256` or `rev`) would download now,
+  and a change that leaves a file's inode number, size and modification
+  time as they were; run `jolt build --probe-toolchains` to evaluate the
+  shell again regardless.
   Where Jolt can't record what `nix-instantiate` reads (no seccomp user
   notification, or Jolt itself runs in a sandboxed job), and on macOS and
   Windows, `nix-instantiate` runs on every build; the build's
