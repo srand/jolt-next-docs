@@ -96,7 +96,9 @@ so that a build starts without running them again. That is checked before
 each build against the drivers, the programs they run, the directories
 they search and the environment variables they read, PATH included; any
 change discovers the toolchain again. `jolt build --probe-toolchains`
-discovers every toolchain again regardless.
+discovers every toolchain again regardless, and evaluates the Nix shell
+the workspace names again (see
+[Building in a Nix shell](remote-builds.md#building-in-a-nix-shell)).
 
 An artifact holds files and **symbolic links**. A link is stored by its
 path and target string, with no content, so a tree such as a root file

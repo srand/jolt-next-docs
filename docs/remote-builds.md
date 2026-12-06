@@ -119,6 +119,32 @@ commit use the same files.
   nixpkgs pin or the `shellHook` changes the path, and the next build runs
   `nix-shell` again. A `shellHook` whose output depends on anything but the
   derivation is dumped once per derivation path.
+- **On Linux, the evaluation is cached too.** Evaluating the shell
+  (`nix-instantiate`) takes seconds, so on Linux Jolt records, while
+  `nix-instantiate` runs, every path outside `/nix/store` that it and the
+  processes it starts open, examine, list or look for and don't find: the
+  shell file and the files it imports, `nix.conf`, nixpkgs' `config.nix`
+  and overlays, the channel links. It keeps the derivation path in
+  `nix-derivations/` with the inode number, size and modification time of
+  each of those files and directories (or that it was absent), the
+  `nix-instantiate` your `PATH` finds, and your environment variables.
+  The next build runs neither `nix-instantiate` nor `nix-shell` while all
+  of them are as they were and the derivation file is still in
+  `/nix/store`; any change, such as an edited file or a new
+  `~/.config/nixpkgs/config.nix`, evaluates the shell again. The variables
+  that change with the terminal or login don't count: `PWD`, `OLDPWD`,
+  `SHLVL`, `_`, `DISPLAY`, `WAYLAND_DISPLAY`, `WINDOWID`, `GPG_TTY`,
+  `DBUS_SESSION_BUS_ADDRESS`, `XDG_RUNTIME_DIR` and those starting with
+  `TERM`, `SSH_` or `XDG_SESSION_`. Not noticed: one of those variables
+  that the shell reads with `builtins.getEnv`, what a fetch without a
+  fixed hash (`builtins.fetchTarball` or `builtins.fetchGit` without
+  `sha256` or `rev`) would download now, and a change that leaves a
+  file's inode number, size and modification time as they were; run
+  `jolt build --probe-toolchains` to evaluate the shell again regardless.
+  Where Jolt can't record what `nix-instantiate` reads (no seccomp user
+  notification, or Jolt itself runs in a sandboxed job), and on macOS and
+  Windows, `nix-instantiate` runs on every build; the build's
+  `jolt.log` in `.jolt/log/` says which.
 - **Nix must work.** `nix-instantiate`, `nix-shell` and `nix-store` come
   from your `PATH` and run with your environment. If the shell file doesn't
   exist, one of them isn't on your `PATH`, or one of them fails (the shell

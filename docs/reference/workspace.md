@@ -47,10 +47,11 @@ scheduler in clear text. A `url` without a port means port 443.
 With `nix { shell = "shell.nix" }`, every build has a Nix environment,
 whether or not you run `jolt` inside `nix-shell`: Jolt dumps the shell with
 `nix-shell --pure shell.nix --run 'env -0'`, keeps the dump in the local
-cache under the shell's derivation path, and resolves host programs,
-system libraries and the toolchain through the shell's variables. A `nix`
-block without `shell`, or a `shell` that is absolute or points outside the
-workspace root, is an error naming the setting `nix.shell` and its line.
+cache under the shell's derivation path (on Linux also that path, with what
+its evaluation read, so that an unchanged shell isn't evaluated again), and
+resolves host programs, system libraries and the toolchain through the
+shell's variables. A `nix` block without `shell`, or a `shell` that is
+absolute or points outside the workspace root, is an error naming the setting `nix.shell` and its line.
 Only the `jolt.workspace` at the root of the build counts; an included
 workspace's `nix` block is checked but has no effect.
 
