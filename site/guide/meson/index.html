@@ -1,0 +1,2007 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="User documentation for Jolt, a build tool with recipes in a domain-specific language">
+      
+      
+      
+      
+        <link rel="prev" href="../cmake/">
+      
+      
+        <link rel="next" href="../downloads/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Meson projects - Jolt</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#meson-projects" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Jolt" class="md-header__button md-logo" aria-label="Jolt" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Jolt
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Meson projects
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Jolt" class="md-nav__button md-logo" aria-label="Jolt" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Jolt
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language tutorial
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Language tutorial
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/files-and-syntax/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files and syntax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Types and values
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/expressions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Expressions and functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tasks, parameters and dependencies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/data-flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How values reach rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/artifacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named artifacts and dependencies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/switch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Switch and configuration reads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/file-blocks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Per-file values
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/inheritance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task inheritance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/classes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Classes and components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/hermetic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    No hidden inputs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing rules
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Writing rules
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/writing-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rules and jobs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/tools-and-hosts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tools and host programs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/primitives/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Primitives
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Builtin rules guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Builtin rules guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cxx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C and C++
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../system-libraries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System libraries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configurations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configurations and toolchains
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cmake/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CMake projects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Meson projects
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Meson projects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#building-a-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Building a project
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Building a project">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#directories-of-the-install-tree" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Directories of the install tree
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-job-per-edge-the-default" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One job per edge (the default)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-job-mesonopaque-true" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One job: meson.opaque = true
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependencies
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Dependencies">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pkg-config" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pkg-config
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-meson-projects-may-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What Meson projects may do
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../downloads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Downloads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../containers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Container images
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../googletest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    googletest programs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../go/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Go programs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Common recipes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../caching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caching and fingerprints
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../shared-cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The shared cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../remote-builds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Remote builds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../workers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running workers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Editor support
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/builtin-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Builtin rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/workspace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    jolt.workspace
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#building-a-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Building a project
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Building a project">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#directories-of-the-install-tree" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Directories of the install tree
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-job-per-edge-the-default" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One job per edge (the default)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-job-mesonopaque-true" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One job: meson.opaque = true
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependencies
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Dependencies">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pkg-config" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pkg-config
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-meson-projects-may-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What Meson projects may do
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="meson-projects">Meson projects<a class="headerlink" href="#meson-projects" title="Permanent link">&para;</a></h1>
+<p>Third-party code such as libdrm, pixman or GLib comes with a Meson build.
+Jolt builds it with the builtin rule <code>rule.meson</code>, and C/C++ tasks then use
+what it installs like any library. Like <a href="../cmake/">rule.cmake</a>, its param
+<code>meson.opaque</code> chooses how the project is built:</p>
+<ul>
+<li><strong><code>meson.opaque = false</code></strong>, the default, configures the project, reads
+  the Ninja graph Meson writes, and runs <strong>one job per edge</strong> of it, each
+  cached and scheduled on its own.</li>
+<li><strong><code>meson.opaque = true</code></strong> configures, builds and installs the project in
+  <strong>one opaque job</strong>, whose parts Jolt can't see or cache.</li>
+</ul>
+<p>Both modes build with the configuration's toolchain, run in the sandbox
+and export the same artifacts. msvc toolchains, and configurations that
+cross-compile (whose <code>os</code> or <code>arch</code> differs from their execution
+platform's), are an evaluation error. All params start with <code>meson.</code>; see
+the <a href="../../reference/builtin-rules/#rulemeson">reference</a>.</p>
+<h2 id="building-a-project">Building a project<a class="headerlink" href="#building-a-project" title="Permanent link">&para;</a></h2>
+<pre><code class="language-jolt">task pix {
+  use rule.meson {
+    use host.rm  # see &quot;What Meson projects may do&quot;
+    srcdir   = &quot;src&quot;
+    libs     = [&quot;pix&quot;]
+    programs = [&quot;pixtool&quot;]
+  }
+}
+
+task app {
+  use rule.cxx.executable
+  requires    = [pix]
+  cxx.sources = [&quot;main.cpp&quot;]
+}
+</code></pre>
+<p><code>pix</code> builds and installs the project in <code>src/</code>. <code>app</code> compiles against the
+installed <code>include/</code> and links the installed <code>libpix.a</code>, as it would a
+<code>rule.cxx.library</code> task.</p>
+<ul>
+<li><strong><code>srcdir</code></strong> is the directory with the top-level <code>meson.build</code>, in the
+  workspace (default: the recipe's directory) or in a direct dependency's
+  artifact, such as a <a href="../downloads/">download</a>. Every file below a
+  workspace <code>srcdir</code> is an input. A <code>srcdir</code> without a <code>meson.build</code> is an
+  error.</li>
+<li><strong><code>libs</code></strong> names the libraries the project installs, as <code>-l</code> takes them:
+  the <code>archive</code> artifact (<code>install/lib/lib&lt;name&gt;.a</code>), or with
+  <code>shared = true</code> the <code>shared</code> artifact, <code>lib&lt;name&gt;.so</code> copied beside the
+  executables that link it. A library listed here that the install doesn't
+  produce fails the build, naming the missing file.</li>
+<li><strong><code>programs</code></strong> names programs the project installs in <code>bin</code>. They become
+  a <code>bin</code> artifact, so the task can be a
+  <a href="../../rules/tools-and-hosts/#tools">tool</a>.</li>
+<li><strong><code>options</code></strong> are Meson options, <code>NAME=VALUE</code>, passed as <code>-D&lt;entry&gt;</code>.</li>
+<li><strong><code>use host.&lt;name&gt;</code></strong> grants a host program that the project's custom
+  targets and generators may run, such as <code>python3</code>.</li>
+<li><code>buildtype</code> (default <code>release</code>), <code>targets</code> (default: the project's
+  default targets) and <code>shared</code> (<code>default_library=shared</code> or <code>static</code>)
+  complete the settings.</li>
+</ul>
+<p>Configure passes, in order: <code>buildtype</code>; <code>prefix=/install</code>; <code>libdir=lib</code>;
+<code>default_library</code>; <code>wrap_mode=nodownload</code>; a native file with the
+toolchain's C and C++ compilers and archiver, and its sysroot if it has
+one; <code>cmake_prefix_path</code>; with <code>meson.opaque = true</code>, <code>c_args</code> and
+<code>cpp_args</code> with the prefix maps that make builds identical on every
+machine; and then your <code>options</code>. An entry of <code>options</code> for one of these
+settings, such as <code>buildtype=debug</code>, replaces the rule's value instead of
+adding to it, since Meson rejects an option given twice.</p>
+<h3 id="directories-of-the-install-tree">Directories of the install tree<a class="headerlink" href="#directories-of-the-install-tree" title="Permanent link">&para;</a></h3>
+<p><code>rule.meson</code> provides <code>install</code>, the job's <code>install/</code> directory, as a
+<a href="../../language/data-flow/">result</a>. With the
+<a href="../../language/types/#the-path-operator">path operator</a>, a task reaches any
+directory of its installed tree:</p>
+<pre><code class="language-jolt">task eigen {
+  r = use rule.meson
+  export headers { incpaths = [r.install / &quot;include/eigen3&quot;] }
+}
+</code></pre>
+<p>A task that requires <code>eigen</code> compiles with <code>-I</code> for eigen's staged
+<code>install/include/eigen3</code>, so <code>#include &lt;Eigen/Dense&gt;</code> finds
+<code>install/include/eigen3/Eigen/Dense</code>. Without an assigned result,
+<code>install</code> is provided into the family as <code>meson.install</code>, for the task's
+later use lines.</p>
+<h2 id="one-job-per-edge-the-default">One job per edge (the default)<a class="headerlink" href="#one-job-per-edge-the-default" title="Permanent link">&para;</a></h2>
+<p>A build of <code>pix</code> runs a <strong><code>meson.configure</code></strong> job, which writes
+<code>build.ninja</code> at fixed paths that are the same on every machine; a
+<strong><code>meson.import</code></strong> job, which reads it and creates one <code>meson.edge</code> job
+per edge that the targets and the install need; one <strong><code>meson.edge</code></strong> job
+per edge, such as <code>libpix.a.p/a.c.o</code> and <code>libpix.a</code>; and a
+<strong><code>meson.install</code></strong> job, which runs <code>meson install</code> on what they built.
+Edges that run <code>meson --internal</code>, as for a shared library's symbols, run
+the <code>meson</code> of the machine that runs the job.</p>
+<p>A changed source reruns only the edges that compile and link it; a changed
+header only the compiles that read it. The import job fails, naming the
+edge, for an edge that names an absolute path outside the source and build
+directories, the dependencies' installed trees, the toolchain, <code>meson</code>
+and the host programs; for an edge with <code>dyndep</code>; and for a <code>build.ninja</code>
+it can't parse. Meson's regenerate edge isn't imported.</p>
+<h2 id="one-job-mesonopaque-true">One job: meson.opaque = true<a class="headerlink" href="#one-job-mesonopaque-true" title="Permanent link">&para;</a></h2>
+<p>The <code>meson</code> job runs <code>meson setup</code>, <code>meson compile</code> with as many parallel
+jobs as CPUs it was given (4 unless <code>resources meson { cpus = ... }</code> says
+otherwise), and <code>meson install</code> into <code>install/</code>. Every run starts from an
+empty build directory. A failing step fails the job, naming the step.</p>
+<h2 id="dependencies">Dependencies<a class="headerlink" href="#dependencies" title="Permanent link">&para;</a></h2>
+<p><code>cmake_prefix_path</code> lists the installed trees of the task's <code>rule.cmake</code>
+and <code>rule.meson</code> dependencies, so that <code>dependency('ZLIB', method :
+'cmake')</code> finds the CMake packages they installed. Meson's <code>cmake</code> method
+runs <code>cmake</code>, which the task then grants with <code>use host.cmake</code>:</p>
+<pre><code class="language-jolt">task pix {
+  requires = [zlib]
+  use rule.meson {
+    use host.cmake
+    use host.rm
+    srcdir = &quot;src&quot;
+    libs   = [&quot;pix&quot;]
+  }
+}
+</code></pre>
+<p>The configure job sees those trees at fixed paths, and an edge that
+compiles with their headers or links their libraries reads them from the
+dependency's artifact, so it hits the cache on every machine.</p>
+<h3 id="pkg-config">pkg-config<a class="headerlink" href="#pkg-config" title="Permanent link">&para;</a></h3>
+<p><code>dependency('zlib')</code> finds the pkg-config files that the task's
+<code>rule.cmake</code> and <code>rule.meson</code> dependencies installed (in
+<code>install/lib/pkgconfig</code> and <code>install/share/pkgconfig</code>), through Jolt's own
+pkg-config: every job that runs the project's commands (the opaque job,
+the configure job and the imported jobs) finds a <code>pkg-config</code> that Jolt
+provides first on its <code>PATH</code>, so the machine's <code>pkg-config</code> or <code>pkgconf</code> is
+never run and needn't be installed.</p>
+<pre><code class="language-jolt">task pix {
+  requires = [zlib]
+  use rule.meson {
+    use host.rm
+    srcdir = &quot;src&quot;
+    libs   = [&quot;pix&quot;]
+  }
+}
+</code></pre>
+<pre><code class="language-meson">zdep = dependency('zlib', version : '&gt;= 1.2')
+</code></pre>
+<ul>
+<li><strong>Relocated.</strong> In a dependency's <code>.pc</code> file, <code>prefix</code> is where the job
+  sees that dependency's <code>install/</code>, whatever the file says, as
+  <code>pkg-config --define-prefix</code> gives it; <code>includedir</code>, <code>libdir</code> and other
+  variables that start with the prefix follow. So <code>--cflags</code> names the
+  staged dependency's <code>include/</code>, at the fixed path
+  <code>/jolt/deps/&lt;config&gt;/&lt;task&gt;/&lt;artifact&gt;/install/include</code> with one job per
+  edge, and an edge that compiles with it reads the dependency's artifact.</li>
+<li><strong>Only the dependencies.</strong> It searches the dependencies' <code>.pc</code> files in
+  dependency order, then the modules of the
+  <a href="../system-libraries/#libraries-described-by-pkg-config">system libraries</a>
+  the task requires, and nothing else: not the machine's <code>.pc</code> files, and
+  not <code>PKG_CONFIG_PATH</code>. A module it doesn't find gives pkg-config's
+  message "Package png was not found in the pkg-config search path", and
+  Meson's own fallback or error applies.</li>
+<li><strong>Requires.</strong> <code>Requires</code>, and with <code>--static</code> <code>Requires.private</code>, are
+  resolved through the same search path, transitively.</li>
+<li><strong>Options.</strong> It answers <code>--exists</code>, <code>--modversion</code>, <code>--cflags</code>,
+  <code>--cflags-only-I</code>, <code>--cflags-only-other</code>, <code>--libs</code>, <code>--libs-only-l</code>,
+  <code>--libs-only-L</code>, <code>--libs-only-other</code>, <code>--static</code>, <code>--variable=&lt;name&gt;</code>,
+  <code>--print-errors</code>, <code>--short-errors</code>, <code>--atleast-pkgconfig-version</code>,
+  <code>--atleast-version</code>, <code>--exact-version</code> and <code>--max-version</code>, with modules
+  given as names or with a version constraint such as <code>"zlib &gt;= 1.2"</code>. Any
+  other option fails with a message naming it.</li>
+</ul>
+<blockquote>
+<p>TODO(docs): it also answers <code>--version</code>, which Meson and CMake run to
+detect pkg-config and which PKGCONFIG-001 doesn't list yet.</p>
+</blockquote>
+<p>Subprojects whose sources are in <code>srcdir/subprojects</code> are built; one that
+Meson would have to download fails configure with Meson's message (Jolt
+passes <code>wrap_mode=nodownload</code>). Download its sources with
+<a href="../downloads/">rule.http.get</a> instead.</p>
+<h2 id="what-meson-projects-may-do">What Meson projects may do<a class="headerlink" href="#what-meson-projects-may-do" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>meson</code> and <code>ninja</code> are builtin
+  <a href="../../rules/tools-and-hosts/#host-programs">host programs</a>. A <code>meson</code>
+  that is a Python script runs with the interpreter its <code>#!</code> line names,
+  which jobs may read and run with its library directories; its
+  executable is part of the fingerprint like the host programs'. Jobs may
+  also run <code>/bin/sh</code>.</li>
+<li>A project that writes into its source directory, or reaches the network,
+  fails, naming the path or the host.</li>
+<li>Meson's rule for static libraries runs <code>rm -f</code> before <code>ar</code>, and <code>rm</code> is
+  none of the programs above: a project that builds static libraries needs
+  a host program <code>rm</code> defined in the workspace (<code>host rm</code>) and granted
+  with <code>use host.rm</code> in the task's use block.</li>
+</ul>
+<p>Next: <a href="../downloads/">Downloads</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": [], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,2039 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="User documentation for Jolt, a build tool with recipes in a domain-specific language">
+      
+      
+      
+      
+        <link rel="prev" href="../googletest/">
+      
+      
+        <link rel="next" href="../recipes/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Go programs - Jolt</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#go-programs" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Jolt" class="md-header__button md-logo" aria-label="Jolt" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Jolt
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Go programs
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Jolt" class="md-nav__button md-logo" aria-label="Jolt" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Jolt
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language tutorial
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Language tutorial
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/files-and-syntax/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files and syntax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Types and values
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/expressions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Expressions and functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tasks, parameters and dependencies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/data-flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How values reach rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/artifacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named artifacts and dependencies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/switch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Switch and configuration reads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/file-blocks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Per-file values
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/inheritance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task inheritance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/classes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Classes and components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/hermetic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    No hidden inputs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing rules
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Writing rules
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/writing-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rules and jobs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/tools-and-hosts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tools and host programs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/primitives/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Primitives
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Builtin rules guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Builtin rules guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cxx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C and C++
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../system-libraries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System libraries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configurations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configurations and toolchains
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cmake/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CMake projects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../meson/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Meson projects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../downloads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Downloads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../containers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Container images
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../googletest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    googletest programs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Go programs
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Go programs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#a-go-toolchain-in-the-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A go toolchain in the configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#building-a-program" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Building a program
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Building a program">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cgo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cgo
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#modules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Modules
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Common recipes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../caching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caching and fingerprints
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../shared-cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The shared cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../remote-builds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Remote builds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../workers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running workers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Editor support
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/builtin-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Builtin rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/workspace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    jolt.workspace
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#a-go-toolchain-in-the-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A go toolchain in the configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#building-a-program" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Building a program
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Building a program">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cgo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cgo
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#modules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Modules
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="go-programs">Go programs<a class="headerlink" href="#go-programs" title="Permanent link">&para;</a></h1>
+<p>Jolt builds Go programs and runs Go tests with the configuration's go
+toolchain. The modules of <code>go.mod</code> are fetched by Jolt itself and checked
+against <code>go.sum</code>, so <code>go build</code> and <code>go test</code> run in the job's sandbox
+with the network off, and are cached like any other job.</p>
+<h2 id="a-go-toolchain-in-the-configuration">A go toolchain in the configuration<a class="headerlink" href="#a-go-toolchain-in-the-configuration" title="Permanent link">&para;</a></h2>
+<p>A configuration names a go toolchain next to its C/C++ one, either the
+builtin <code>go</code> or one you define with a version in a <code>*.rules</code> file of the
+rules directory:</p>
+<pre><code class="language-jolt"># rules/toolchains.rules
+toolchain go123 : go { version = &quot;1.23&quot; }
+</code></pre>
+<pre><code class="language-jolt"># jolt.workspace
+config linux-amd64 {
+  os        = &quot;linux&quot;
+  arch      = &quot;amd64&quot;
+  toolchain = [&quot;gcc&quot;, &quot;go123&quot;]
+}
+</code></pre>
+<p>The toolchain is the <code>go</code> on <code>PATH</code> (in a workspace with a
+<a href="../configurations/">Nix shell</a>, the shell's <code>PATH</code>), with its symbolic
+links followed. Its <code>GOROOT</code> and version are what <code>go env GOROOT</code> and
+<code>go env GOVERSION</code> print. With a version, a go of another version fails
+the build before it starts:</p>
+<pre><code class="language-text">the configuration &quot;linux-amd64&quot; names the toolchain &quot;go123&quot; of version 1.23, but this machine has no go of that version: /usr/lib/go-1.22/bin/go is version 1.22.5
+</code></pre>
+<p>Its identity, which every Go job's fingerprint covers, is its version and
+the content of every file under <code>GOROOT</code>, hashed once and again only when
+a file changes; for a go from the Nix store, the names of its store paths.
+A Go job may read its <code>GOROOT</code> in the sandbox.</p>
+<h2 id="building-a-program">Building a program<a class="headerlink" href="#building-a-program" title="Permanent link">&para;</a></h2>
+<pre><code class="language-jolt"># svc/jolt.build
+task svc {
+  use rule.go.executable
+}
+</code></pre>
+<p><code>svc/go.mod</code> declares the module, and <code>svc/go.sum</code> pins its modules (an
+empty <code>go.sum</code> for a module without any). The task has three jobs:</p>
+<ul>
+<li><code>go.modules</code> fetches the modules <code>go.sum</code> lists, see below;</li>
+<li><code>go.build</code> runs <code>go build -trimpath -buildvcs=false</code> with <code>GOOS</code> and
+  <code>GOARCH</code> from the configuration's <code>os</code> and <code>arch</code> (<code>macos</code> is
+  <code>darwin</code>), <code>CGO_ENABLED=0</code>, <code>GOCACHE</code> in its temp directory and the
+  module cache as <code>GOMODCACHE</code> with <code>GOFLAGS=-mod=mod</code>, <code>GOPROXY=off</code> and
+  <code>GOSUMDB=off</code>;</li>
+<li>the program, named after the package's directory (<code>svc</code>, or <code>server</code> for
+  <code>package = "./cmd/server"</code>), is the task's <code>bin</code> artifact's program, so
+  other tasks can run it as a tool.</li>
+</ul>
+<p><code>go.build</code> declares <code>go.mod</code> and <code>go.sum</code> as inputs; every other file
+below the module is a candidate, staged and readable but counted only by
+its path. After <code>go build</code> succeeds, the job writes a depfile from
+<code>go list -deps</code> naming the files of the module's packages that the build
+read (their Go, cgo, C, header, assembly, <code>.syso</code>, embedded and ignored Go
+files), and the fingerprint covers exactly those by content. Editing a
+<code>README.md</code>, or any file no package reads, doesn't build the program again;
+editing a file that <code>//go:embed</code> names does. Adding or removing a file
+below the module changes the paths of the candidates and builds again.</p>
+<p>C++ files of cgo packages (and Objective-C, Fortran and SWIG files) aren't
+among the files the depfile names: they are staged, but editing one alone
+doesn't build the program again. Change a file the depfile names, or the
+build's params, to rebuild.</p>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>Task-scope address</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>module</code></td>
+<td><code>go.module</code></td>
+<td><code>path</code></td>
+<td><code>"."</code></td>
+<td>The directory that holds <code>go.mod</code>.</td>
+</tr>
+<tr>
+<td><code>package</code></td>
+<td><code>go.package</code></td>
+<td><code>string</code></td>
+<td><code>"."</code></td>
+<td>The main package, relative to <code>module</code>.</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td><code>go.name</code></td>
+<td><code>string</code></td>
+<td>the package's directory</td>
+<td>The program's name.</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td><code>go.tags</code></td>
+<td><code>list&lt;string&gt;</code></td>
+<td><code>[]</code></td>
+<td><code>go build -tags</code>.</td>
+</tr>
+<tr>
+<td><code>ldflags</code></td>
+<td><code>go.ldflags</code></td>
+<td><code>list&lt;string&gt;</code></td>
+<td><code>[]</code></td>
+<td><code>go build -ldflags</code>, one flag per element.</td>
+</tr>
+<tr>
+<td><code>sources</code></td>
+<td><code>go.sources</code></td>
+<td><code>list&lt;path&gt;</code></td>
+<td><code>[]</code></td>
+<td>Generated Go files, by their paths below the module, added to their packages through <code>-overlay</code>.</td>
+</tr>
+<tr>
+<td><code>cgo</code></td>
+<td><code>go.cgo</code></td>
+<td><code>bool</code></td>
+<td><code>false</code></td>
+<td>Build with cgo.</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-jolt">task svc {
+  use rule.go.executable {
+    tags    = [&quot;netgo&quot;]
+    ldflags = [&quot;-X&quot;, &quot;main.version=1.0&quot;]
+  }
+}
+</code></pre>
+<h3 id="cgo">cgo<a class="headerlink" href="#cgo" title="Permanent link">&para;</a></h3>
+<p>With <code>go.cgo = true</code>, <code>go build</code> runs with <code>CGO_ENABLED=1</code>, <code>CC</code> and <code>CXX</code>
+of the configuration's C/C++ toolchain, <code>CGO_CFLAGS</code> with <code>-I</code> and <code>-D</code> of
+the task's dependencies' <code>headers</code> artifacts, and <code>CGO_LDFLAGS</code> with their
+archives, shared libraries and libs, and the system libraries the task
+sees:</p>
+<pre><code class="language-jolt">task svc {
+  requires = [crc]   # rule.cxx.library, exporting its headers
+  use rule.go.executable
+  go.cgo = true
+}
+</code></pre>
+<p>A configuration without a C/C++ toolchain can't build with cgo.</p>
+<h2 id="testing">Testing<a class="headerlink" href="#testing" title="Permanent link">&para;</a></h2>
+<pre><code class="language-jolt">task svc.test {
+  param run: string = &quot;&quot;
+  param parallel: bool = false
+  use rule.go.test { run = run  parallel = parallel }
+}
+</code></pre>
+<p>By default one <code>go.test</code> job runs <code>go test -json</code> for <code>./...</code> and its
+report becomes <code>svc.test.xml</code> in the task's <code>report</code> artifact, a JUnit XML
+report like <code>rule.googletest.run</code>'s. Like <code>go.build</code>, it counts the files
+<code>go list -deps -test</code> names, so a file no package reads doesn't run the
+tests again.</p>
+<p>With <code>parallel = true</code> (<code>jolt build svc.test:parallel=true</code>), a <code>go.list</code>
+job lists the packages and creates one <code>go.test</code> job per package with
+tests, named by its import path. Each one's inputs are exactly the files
+of its package, its tests and the module's packages they import, so a
+passing package whose files didn't change is found in the cache. A
+<code>go.report</code> job merges their reports.</p>
+<p>A failed test fails its job, whose line is followed by <code>go test</code>'s
+output; the build's error names the task, the package and the tests:</p>
+<pre><code class="language-text">svc.test@linux-amd64 go.test example.com/svc/parse: go test failed: example.com/svc/parse: TestEscape
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>Task-scope address</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>module</code></td>
+<td><code>go.module</code></td>
+<td><code>path</code></td>
+<td><code>"."</code></td>
+<td>The directory that holds <code>go.mod</code>.</td>
+</tr>
+<tr>
+<td><code>packages</code></td>
+<td><code>go.packages</code></td>
+<td><code>string</code></td>
+<td><code>"./..."</code></td>
+<td>The packages to test, relative to <code>module</code>.</td>
+</tr>
+<tr>
+<td><code>run</code></td>
+<td><code>go.run</code></td>
+<td><code>string</code></td>
+<td><code>""</code></td>
+<td><code>go test -run</code>.</td>
+</tr>
+<tr>
+<td><code>count</code></td>
+<td><code>go.count</code></td>
+<td><code>int</code>, at least 1</td>
+<td><code>1</code></td>
+<td><code>go test -count</code>.</td>
+</tr>
+<tr>
+<td><code>short</code></td>
+<td><code>go.short</code></td>
+<td><code>bool</code></td>
+<td><code>false</code></td>
+<td><code>go test -short</code>.</td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td><code>go.timeout</code></td>
+<td><code>string</code>, a positive Go duration</td>
+<td><code>"10m"</code></td>
+<td><code>go test -timeout</code>.</td>
+</tr>
+<tr>
+<td><code>race</code></td>
+<td><code>go.race</code></td>
+<td><code>bool</code></td>
+<td><code>false</code></td>
+<td><code>go test -race</code>; needs <code>cgo = true</code>.</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td><code>go.tags</code></td>
+<td><code>list&lt;string&gt;</code></td>
+<td><code>[]</code></td>
+<td><code>-tags</code>.</td>
+</tr>
+<tr>
+<td><code>parallel</code></td>
+<td><code>go.parallel</code></td>
+<td><code>bool</code></td>
+<td><code>false</code></td>
+<td>One job per package.</td>
+</tr>
+<tr>
+<td><code>sources</code></td>
+<td><code>go.sources</code></td>
+<td><code>list&lt;path&gt;</code></td>
+<td><code>[]</code></td>
+<td>As for <code>rule.go.executable</code>.</td>
+</tr>
+<tr>
+<td><code>cgo</code></td>
+<td><code>go.cgo</code></td>
+<td><code>bool</code></td>
+<td><code>false</code></td>
+<td>As for <code>rule.go.executable</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="modules">Modules<a class="headerlink" href="#modules" title="Permanent link">&para;</a></h2>
+<p>The <code>go.modules</code> job reads <code>go.mod</code> and <code>go.sum</code> and fetches each module
+version <code>go.sum</code> lists (its <code>.zip</code>, or for a <code>/go.mod</code> line its <code>.mod</code>)
+from the module proxy, and checks each against its <code>h1:</code> hash. The proxy
+is the client's: <code>https://proxy.golang.org</code>, or the first <code>https://</code> entry
+of <code>GOPROXY</code> in the environment of <code>jolt</code> (<code>GOPROXY=https://goproxy.example,direct</code>
+uses <code>https://goproxy.example</code>). A worker that runs the job uses the
+client's proxy, never its own <code>GOPROXY</code>. A <code>GOPROXY</code> without an <code>https://</code>
+entry, such as <code>direct</code> or <code>off</code>, fails the job without fetching
+anything.</p>
+<p>The job is found in the cache while <code>go.mod</code>, <code>go.sum</code> and the proxy's URL
+don't change, and publishes the <code>modules</code> artifact, whose <code>dir</code> is the
+module cache. The job fails, naming the module and its version, when a
+file doesn't match <code>go.sum</code> (with both hashes), when the proxy can't be
+reached or answers with an error, when <code>go.mod</code> requires a module whose
+<code>go.mod</code> line <code>go.sum</code> doesn't list, and when <code>go.sum</code> doesn't exist.
+Private modules, <code>replace</code> directives naming a directory outside the
+module and <code>vendor/</code> directories aren't supported.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": [], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

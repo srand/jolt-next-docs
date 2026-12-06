@@ -1,0 +1,2050 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="User documentation for Jolt, a build tool with recipes in a domain-specific language">
+      
+      
+      
+      
+        <link rel="prev" href="../../rules/sandbox/">
+      
+      
+        <link rel="next" href="../system-libraries/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>C and C++ - Jolt</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#c-and-c" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Jolt" class="md-header__button md-logo" aria-label="Jolt" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Jolt
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              C and C++
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Jolt" class="md-nav__button md-logo" aria-label="Jolt" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Jolt
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language tutorial
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Language tutorial
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/files-and-syntax/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files and syntax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Types and values
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/expressions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Expressions and functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tasks, parameters and dependencies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/data-flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How values reach rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/artifacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named artifacts and dependencies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/switch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Switch and configuration reads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/file-blocks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Per-file values
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/inheritance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task inheritance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/classes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Classes and components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../language/hermetic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    No hidden inputs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing rules
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Writing rules
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/writing-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rules and jobs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/tools-and-hosts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tools and host programs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/primitives/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Primitives
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Builtin rules guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Builtin rules guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C and C++
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C and C++
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#a-static-library" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A static library
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#an-executable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An executable
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-shared-library" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A shared library
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="A shared library">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#shared-libraries-beside-executables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared libraries beside executables
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sources-and-languages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sources and languages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-settings-become" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the settings become
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-waits-for-what" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What waits for what
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#c20-modules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        C++20 modules
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../system-libraries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System libraries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configurations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configurations and toolchains
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cmake/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CMake projects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../meson/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Meson projects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../downloads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Downloads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../containers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Container images
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../googletest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    googletest programs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../go/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Go programs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Common recipes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../caching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caching and fingerprints
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../shared-cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The shared cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../remote-builds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Remote builds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../workers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running workers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Editor support
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/builtin-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Builtin rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/workspace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    jolt.workspace
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#a-static-library" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A static library
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#an-executable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An executable
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-shared-library" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A shared library
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="A shared library">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#shared-libraries-beside-executables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared libraries beside executables
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sources-and-languages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sources and languages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-settings-become" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the settings become
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-waits-for-what" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What waits for what
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#c20-modules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        C++20 modules
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="c-and-c">C and C++<a class="headerlink" href="#c-and-c" title="Permanent link">&para;</a></h1>
+<p>Jolt's builtin C/C++ rules are <code>rule.cxx.library</code>, for static and shared
+libraries, and <code>rule.cxx.executable</code>, for programs. They compile each
+source with one <code>cxx.compile</code> job, so compiles run in parallel across
+tasks and each object is cached on its own. All their params start with
+<code>cxx.</code>; the <a href="../../reference/builtin-rules/#rulecxxlibrary">reference</a>
+lists every one with its type and default.</p>
+<h2 id="a-static-library">A static library<a class="headerlink" href="#a-static-library" title="Permanent link">&para;</a></h2>
+<pre><code class="language-jolt">task net {
+  use rule.cxx.library
+  cxx.sources = glob(&quot;src/*.cpp&quot;)
+  cxx.headers = glob(&quot;include/**/*.h&quot;)
+  export headers {
+    incpaths = [&quot;include&quot;]
+    defines  = [&quot;NET_API=1&quot;]
+  }
+}
+</code></pre>
+<p>This builds <code>libnet.a</code> (<code>net.lib</code> with msvc) in the task's <code>archive</code>
+artifact. <code>cxx.name</code> names the files apart from the task:
+<code>cxx.name = "jolt"</code> in a task <code>jolt.lib</code> builds <code>libjolt.a</code>.</p>
+<ul>
+<li><strong>Headers.</strong> <code>cxx.headers</code> lists the library's headers. They become the
+  <code>files</code> of its <code>headers</code> artifact, and they are the candidate headers
+  that decide which compiles rerun when a header changes (see
+  <a href="../../caching/#headers">Caching</a>). List every header your sources or
+  your dependents include.</li>
+<li><strong>Include paths and defines for dependents.</strong> <code>export headers</code> adds
+  include directories and defines to the <code>headers</code> artifact. Every task
+  that requires <code>net</code>, directly or through other tasks, compiles with them;
+  so do <code>net</code>'s own compiles.</li>
+<li><strong>Include paths and defines for this task only.</strong> <code>cxx.incpaths</code> and
+  <code>cxx.defines</code> apply to the task's own compiles and aren't passed on.</li>
+</ul>
+<p>Each compile gets, in this order: the task's <code>cxx.incpaths</code>, the include
+paths of its own <code>headers</code> export, and those of its dependencies' <code>headers</code>
+artifacts in dependency order; and the task's <code>cxx.defines</code> followed by
+the defines of its dependencies' <code>headers</code>.</p>
+<h2 id="an-executable">An executable<a class="headerlink" href="#an-executable" title="Permanent link">&para;</a></h2>
+<pre><code class="language-jolt">task app {
+  use rule.cxx.executable
+  requires    = [net]
+  cxx.sources = [&quot;main.cpp&quot;]
+  cxx.libs    = [&quot;m&quot;]
+}
+</code></pre>
+<p>This links <code>app</code> (<code>app.exe</code> on Windows) into the task's <code>bin</code> artifact,
+whose <code>program</code> is the executable, so the task can also be used as a
+<a href="../../rules/tools-and-hosts/#tools">tool</a>. After <code>jolt build app</code>, run it
+from <code>.jolt/out/&lt;config&gt;/app/bin/app</code>.</p>
+<p>The link uses, in this order:</p>
+<ol>
+<li>the task's objects;</li>
+<li>the archives of its dependencies, in dependency order, which is the
+   order that resolves static libraries: a library before the libraries it
+   requires;</li>
+<li>the shared libraries of its dependencies;</li>
+<li>the <code>cxx.libs</code> of the task and of its dependencies, each named once,
+   in first-seen order;</li>
+<li>the task's <code>cxx.ldflags</code>.</li>
+</ol>
+<p>For <code>app</code> requiring <code>util</code>, which requires <code>base</code> and sets
+<code>cxx.libs = ["pthread"]</code>, the link is <code>main.cpp.o libutil.a libbase.a
+-lpthread</code>.</p>
+<p><code>rule.cxx.executable</code> has the params of <code>rule.cxx.library</code> except
+<code>cxx.shared</code> and <code>cxx.visibility</code>.</p>
+<h2 id="a-shared-library">A shared library<a class="headerlink" href="#a-shared-library" title="Permanent link">&para;</a></h2>
+<pre><code class="language-jolt">task util {
+  use rule.cxx.library
+  requires       = [base]
+  cxx.sources    = glob(&quot;src/*.cpp&quot;)
+  cxx.headers    = glob(&quot;include/**/*.h&quot;)
+  cxx.shared     = true
+  cxx.visibility = &quot;hidden&quot;
+  export headers { incpaths = [&quot;include&quot;] }
+}
+</code></pre>
+<p>With <code>cxx.shared = true</code> the library is linked by one <code>cxx.link</code> job into
+the <code>shared</code> artifact: <code>libutil.so</code> on Linux, <code>libutil.dylib</code> on macOS,
+<code>util.dll</code> and its import library <code>util.lib</code> on Windows. Every compile is
+position-independent.</p>
+<ul>
+<li><strong>Exports.</strong> With <code>cxx.visibility = "default"</code> every global symbol is
+  exported, on Windows too. With <code>"hidden"</code>, only symbols your code marks
+  for export are.</li>
+<li><strong>Names.</strong> The soname is <code>libutil.so</code> on Linux; the install name is
+  <code>@rpath/libutil.dylib</code> on macOS.</li>
+<li><strong>Linking.</strong> A shared library is linked with the archives and shared
+  libraries of its dependencies, its <code>cxx.libs</code> and its <code>cxx.ldflags</code>. The
+  archives it absorbs are not passed on: a task that requires <code>util</code> sees
+  its <code>shared</code> artifact, not the archive of <code>base</code>.</li>
+<li><strong>Runtime.</strong> Its <code>shared</code> artifact's <code>runtime</code> field lists the shared
+  libraries it needs at run time, those of its own shared dependencies.</li>
+</ul>
+<h3 id="shared-libraries-beside-executables">Shared libraries beside executables<a class="headerlink" href="#shared-libraries-beside-executables" title="Permanent link">&para;</a></h3>
+<p>An executable's <code>bin</code> artifact holds the executable together with every
+shared library it needs, directly or through other shared libraries,
+placed beside it. On Linux it is linked with the rpath <code>$ORIGIN</code>, and on
+macOS with <code>@loader_path</code>; on Windows, DLLs beside the <code>.exe</code> are found
+anyway. So <code>.jolt/out/&lt;config&gt;/app/bin/app</code>, or a copy staged in a job's
+sandbox as a tool, runs without <code>LD_LIBRARY_PATH</code> or any other setting.</p>
+<h2 id="sources-and-languages">Sources and languages<a class="headerlink" href="#sources-and-languages" title="Permanent link">&para;</a></h2>
+<p>A source's language follows its extension: <code>.c</code> is C; <code>.cc</code>, <code>.cpp</code>,
+<code>.cxx</code> and <code>.c++</code> are C++; <code>.S</code> and <code>.s</code> are assembly. Any other extension
+is an error naming the file, unless a file block sets <code>cxx.language</code>:</p>
+<pre><code class="language-jolt">task lib {
+  use rule.cxx.library
+  cxx.sources = glob(&quot;src/*.c&quot;) + [&quot;src/table.inc&quot;]
+  cxx.c_std   = &quot;c11&quot;
+  file &quot;src/table.inc&quot; { cxx.language = &quot;c++&quot; }
+}
+</code></pre>
+<p>C sources get <code>cxx.c_std</code> and <code>cxx.cflags</code>; C++ sources get <code>cxx.std</code> and
+<code>cxx.flags</code>; assembly gets neither. Every compile gets the task's
+<code>cxx.optimize</code>, <code>cxx.debug_info</code> and <code>cxx.warnings</code>. Assembly with msvc is
+an error. See <a href="../../language/file-blocks/">Per-file values</a> for setting
+defines, include paths and flags for some files only.</p>
+<h2 id="what-the-settings-become">What the settings become<a class="headerlink" href="#what-the-settings-become" title="Permanent link">&para;</a></h2>
+<p>The rules translate toolchain-neutral settings into each toolchain's
+arguments:</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>gcc and clang</th>
+<th>msvc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cxx.std = "c++20"</code></td>
+<td><code>-std=c++20</code></td>
+<td><code>/std:c++20</code> (<code>/std:c++latest</code> for c++23 and c++26)</td>
+</tr>
+<tr>
+<td><code>cxx.c_std = "c17"</code></td>
+<td><code>-std=c17</code></td>
+<td><code>/std:c17</code> (c23 is an error)</td>
+</tr>
+<tr>
+<td><code>cxx.optimize</code>: none, debug, speed, size</td>
+<td><code>-O0</code>, <code>-Og</code>, <code>-O2</code>, <code>-Os</code></td>
+<td><code>/Od</code>, <code>/Od</code>, <code>/O2</code>, <code>/O1</code></td>
+</tr>
+<tr>
+<td><code>cxx.debug_info = true</code></td>
+<td><code>-g</code></td>
+<td><code>/Z7</code>, and <code>/DEBUG</code> at link</td>
+</tr>
+<tr>
+<td><code>cxx.warnings</code>: default, all, error</td>
+<td>nothing, <code>-Wall -Wextra</code>, <code>-Wall -Wextra -Werror</code></td>
+<td>nothing, <code>/W4</code>, <code>/W4 /WX</code></td>
+</tr>
+<tr>
+<td>shared library</td>
+<td><code>-fPIC</code> (Linux)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>cxx.visibility = "hidden"</code></td>
+<td><code>-fvisibility=hidden</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>cxx.defines</code></td>
+<td><code>-D&lt;value&gt;</code></td>
+<td><code>/D&lt;value&gt;</code></td>
+</tr>
+<tr>
+<td>include paths</td>
+<td><code>-I&lt;path&gt;</code></td>
+<td><code>/I&lt;path&gt;</code></td>
+</tr>
+<tr>
+<td><code>cxx.libs</code></td>
+<td><code>-l&lt;name&gt;</code></td>
+<td><code>&lt;name&gt;.lib</code></td>
+</tr>
+</tbody>
+</table>
+<p>A compile's arguments come in this order: language and standard, optimize,
+debug info, warnings, PIC and visibility, defines, include paths, and the
+raw <code>cxx.flags</code> (or <code>cxx.cflags</code>) last, so that a raw flag can override
+the rest: <code>cxx.flags = ["-O3"]</code> wins over the <code>-O2</code> of <code>"speed"</code>.
+<code>cxx.ldflags</code> are passed last at link.</p>
+<p>The compiler is <code>gcc</code> for C and <code>g++</code> for C++ with gcc, <code>clang</code> and
+<code>clang++</code> with clang, and <code>cl.exe</code> with msvc. A link uses the C++ driver if
+any of its objects is C++. Archives are built in deterministic mode, and
+the same inputs and toolchain give byte-identical objects, archives and
+programs on any machine.</p>
+<p><code>jolt inspect -vv &lt;task&gt;</code> shows each job's exact command.</p>
+<h2 id="what-waits-for-what">What waits for what<a class="headerlink" href="#what-waits-for-what" title="Permanent link">&para;</a></h2>
+<p>A compile waits only for the <code>headers</code> artifacts of the task's
+dependencies, and a link only for their <code>archive</code> and <code>shared</code> artifacts.
+In a clean build of <code>app</code> requiring <code>util</code>, the compile of <code>main.cpp</code>
+starts while <code>util</code> is still compiling; only the link waits for
+<code>libutil.a</code>.</p>
+<h2 id="c20-modules">C++20 modules<a class="headerlink" href="#c20-modules" title="Permanent link">&para;</a></h2>
+<p>With <code>cxx.modules = true</code>, a task's sources can be C++20 named modules:
+interface units (<code>export module net;</code>, usually <code>.cppm</code>), partitions and
+implementation units. You don't list which source provides or imports which
+module:</p>
+<pre><code>task net {
+  use rule.cxx.library
+  cxx.modules = true
+  cxx.sources = [&quot;net.cppm&quot;, &quot;socket.cpp&quot;, &quot;util.cpp&quot;]
+}
+</code></pre>
+<p>Jolt scans each C++ source with the compiler's dependency scanner (one
+<code>cxx.scan</code> job each, cached like any job), then compiles each source after
+the compiles of the modules it imports, and of nothing else; a task that
+requires <code>net</code> and imports it waits for the compile of <code>net.cppm</code>, not for
+<code>libnet.a</code>. Modules need <code>cxx.std</code> = <code>c++20</code> or later and gcc 14 or later,
+or clang 17 or later with <code>clang-scan-deps</code> beside <code>clang++</code>. Header units
+(<code>import &lt;vector&gt;;</code>) and <code>import std;</code> aren't supported yet.</p>
+<p>See also: <a href="../system-libraries/">System libraries</a>,
+<a href="../configurations/">Configurations and toolchains</a>,
+<a href="../recipes/">Common recipes</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": [], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -79,6 +79,25 @@ found is a change that leaves all four as recorded, such as silent
 corruption of the disk itself; `jolt clean` removes the cache's
 artifacts if you suspect that.
 
+The files of the local cache's artifacts have no write permission, and a
+requested artifact's files aren't copied into `.jolt/out` where they don't
+have to be: on a file system that can clone files (Btrfs, XFS), each is a
+clone that shares the cache file's blocks until either is written; else,
+if `.jolt/out` and the local cache are on the same file system, each is a
+hard link to the cache's own file, read-only like it; otherwise a copy.
+A large program in `.jolt/out` then costs no time or space to place. A
+hard-linked file is the cache's file: if you give it write permission and
+change it, the next build finds the artifact corrupt, warns, and builds or
+fetches it again. Copy a file out of `.jolt/out` before you edit it.
+
+Jolt also keeps what it learns about each toolchain by running its drivers
+(its version, search directories, `as`, `ld` and `ar`, runtime files),
+so that a build starts without running them again. That is checked before
+each build against the drivers, the programs they run, the directories
+they search and the environment variables they read, PATH included; any
+change discovers the toolchain again. `jolt build --probe-toolchains`
+discovers every toolchain again regardless.
+
 An artifact holds files and **symbolic links**. A link is stored by its
 path and target string, with no content, so a tree such as a root file
 system with hundreds of links to one program holds one copy of it, and a
